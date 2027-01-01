@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PauseCircle, PlayCircle } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { BATCH_OPTIONS, PLAN_OPTIONS } from '../../lib/constants'
 import { addMonthsISO, getTodayISO } from '../../lib/formatters'
@@ -26,9 +27,12 @@ function getInitialForm(initialMember, prefill) {
   }
 }
 
-function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
+function MemberFormInner({ initialMember, prefill, pauseInfo, onToggleFreeze, onClose, onSave }) {
   const isEdit = Boolean(initialMember?.id)
+  const isPaused = Boolean(pauseInfo?.frozenAt || initialMember?.paused_at)
   const [form, setForm] = useState(() => getInitialForm(initialMember, prefill))
+  const [freezeReason, setFreezeReason] = useState('')
+  const [freezing, setFreezing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -43,6 +47,14 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
     }))
   }
 
+  async function handleFreezeClick() {
+    if (!initialMember || !onToggleFreeze) return
+    setFreezing(true)
+    await onToggleFreeze(initialMember, freezeReason)
+    setFreezing(false)
+    onClose()
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
@@ -55,8 +67,9 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
       setError('Please enter a valid 10-digit mobile number.')
       return
     }
-    if (Number(form.fee_amount) <= 0) {
-      setError('Fee amount must be greater than ₹0.')
+    const fee = Number(form.fee_amount)
+    if (!Number.isFinite(fee) || fee <= 0 || fee > 1000000) {
+      setError('Fee amount must be between ₹1 and ₹10,00,000.')
       return
     }
     setSaving(true)
@@ -65,17 +78,14 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
       phone: cleanPhone.slice(-10),
     })
     setSaving(false)
-    if (res?.error) {
-      setError(res.error)
-    } else {
-      onClose()
-    }
+    if (res?.error) setError(res.error)
+    else onClose()
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div role="alert" className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-200 text-xs">
+        <div role="alert" className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-red-200 text-xs">
           {error}
         </div>
       )}
@@ -83,7 +93,7 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <label htmlFor="member-name" className="text-xs font-semibold text-zinc-300">
-            Full Name <span className="text-orange-400">*</span>
+            Full Name <span className="text-[#FF5500]">*</span>
           </label>
           <input
             id="member-name"
@@ -97,7 +107,7 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
 
         <div className="space-y-1.5">
           <label htmlFor="member-phone" className="text-xs font-semibold text-zinc-300">
-            WhatsApp Number <span className="text-orange-400">*</span>
+            WhatsApp Number <span className="text-[#FF5500]">*</span>
           </label>
           <input
             id="member-phone"
@@ -149,6 +159,7 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
             id="member-fee"
             type="number"
             min="1"
+            max="1000000"
             inputMode="numeric"
             required
             value={form.fee_amount}
@@ -195,7 +206,46 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 pt-2">
+      {/* Membership Freeze / Pause Control (Edit mode only — zero card clutter!) */}
+      {isEdit && onToggleFreeze && (
+        <div className="rounded-2xl bg-[#0C0C10] border border-white/10 p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-athletic text-sm font-black text-white tracking-wider">
+                {isPaused ? 'Membership Currently Frozen' : 'Freeze / Pause Membership'}
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                {isPaused
+                  ? `${pauseInfo?.remainingDays ?? initialMember?.paused_days_left ?? 0} days saved${pauseInfo?.reason ? ` • ${pauseInfo.reason}` : ''}`
+                  : 'Hold remaining days for medical/travel leave'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={freezing}
+              onClick={handleFreezeClick}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black uppercase transition ${
+                isPaused
+                  ? 'bg-[#A3E635] hover:bg-[#b8f04f] text-[#0A0A0C]'
+                  : 'bg-white/10 hover:bg-white/18 text-white border border-white/15'
+              }`}
+            >
+              {isPaused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
+              {freezing ? 'Wait…' : isPaused ? 'Resume' : 'Pause'}
+            </button>
+          </div>
+          {!isPaused && (
+            <input
+              placeholder="Optional reason (e.g. Travel / Injury)"
+              value={freezeReason}
+              onChange={(e) => setFreezeReason(e.target.value)}
+              className="w-full input-dark rounded-lg px-3 py-2 text-xs"
+            />
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5 pt-1">
         <button
           type="button"
           onClick={onClose}
@@ -215,7 +265,7 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
   )
 }
 
-export default function MemberFormModal({ open, initialMember, prefill, onClose, onSave }) {
+export default function MemberFormModal({ open, initialMember, prefill, pauseInfo, onToggleFreeze, onClose, onSave }) {
   const isEdit = Boolean(initialMember?.id)
   const formKey = initialMember?.id || prefill?.phone || (open ? 'new-open' : 'closed')
   return (
@@ -223,7 +273,7 @@ export default function MemberFormModal({ open, initialMember, prefill, onClose,
       open={open}
       onClose={onClose}
       title={isEdit ? `Edit ${initialMember.full_name}` : prefill ? 'Convert Lead to Member' : 'Add New Member'}
-      subtitle={isEdit ? 'Update plan, batch, phone or expiry date' : 'Instant QR pass created automatically after saving'}
+      subtitle={isEdit ? 'Update plan, batch, expiry or pause membership' : 'Instant QR pass created automatically after saving'}
       maxWidth="max-w-md"
     >
       {open && (
@@ -231,6 +281,8 @@ export default function MemberFormModal({ open, initialMember, prefill, onClose,
           key={formKey}
           initialMember={initialMember}
           prefill={prefill}
+          pauseInfo={pauseInfo}
+          onToggleFreeze={onToggleFreeze}
           onClose={onClose}
           onSave={onSave}
         />

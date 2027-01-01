@@ -1,22 +1,36 @@
-import { formatDate, formatINR, getBatchLabel, getPaymentDateValue } from './formatters'
+import { formatDate, formatINR, getBatchLabel, getPaymentDateValue, getPaymentModeLabel } from './formatters'
 
-export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, newExpiry }) {
+function escapeHtml(value) {
+  const str = String(value ?? '')
+  let clean = ''
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i)
+    if (c === 9 || c === 10 || c === 13 || (c >= 32 && c !== 127)) clean += str[i]
+  }
+  return clean
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, newExpiry, paymentMode, balanceDue }) {
   const paidDate = formatDate(getPaymentDateValue(payment))
   const expDate = formatDate(newExpiry || member?.expiry_date)
   const amount = formatINR(payment?.amount)
+  const due = Number(balanceDue ?? payment?.balance_due ?? 0)
+  const mode = getPaymentModeLabel(paymentMode || payment?.payment_mode)
   const batch = getBatchLabel(member?.batch)
-  const months = payment?.months_added || member?.plan_months || 1
-  const safe = (v) =>
-    String(v ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
+  const months = Number(payment?.months_added ?? member?.plan_months ?? 1)
+  const safe = escapeHtml
 
   const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';" />
 <title>Receipt #${safe(receiptNo)} — ${safe(gym?.gym_name)}</title>
 <style>
   * { box-sizing: border-box; }
@@ -37,24 +51,25 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
     border: 1px solid #e2e8f0;
   }
   .header {
-    background: linear-gradient(135deg, #090b10 0%, #151b2a 100%);
+    background: #0A0A0C;
     color: #fff;
     padding: 28px 28px 24px;
+    border-bottom: 4px solid #FF5500;
     display: flex;
     justify-content: space-between;
     gap: 16px;
     align-items: flex-start;
   }
-  .brand { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-  .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; line-height: 1.5; }
+  .brand { font-size: 22px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; }
+  .sub { font-size: 12px; color: #A1A1AA; margin-top: 4px; line-height: 1.5; }
   .badge {
-    background: rgba(16, 185, 129, 0.2);
-    color: #34d399;
-    border: 1px solid rgba(52, 211, 153, 0.4);
+    background: rgba(163, 230, 53, 0.18);
+    color: #A3E635;
+    border: 1px solid rgba(163, 230, 53, 0.45);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
     padding: 5px 12px;
-    border-radius: 999px;
+    border-radius: 6px;
     letter-spacing: 0.08em;
     white-space: nowrap;
   }
@@ -89,15 +104,27 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
     justify-content: space-between;
     align-items: center;
   }
-  .total-amt { font-size: 26px; font-weight: 800; color: #ea580c; }
+  .total-amt { font-size: 26px; font-weight: 900; color: #FF5500; }
+  .balance {
+    margin-top: 10px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #991b1b;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+  }
   .validity {
-    margin-top: 16px;
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    margin-top: 14px;
+    background: #f4fce3;
+    border: 1px solid #bef264;
     border-radius: 12px;
     padding: 12px 16px;
     font-size: 13px;
-    color: #065f46;
+    color: #365314;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -114,14 +141,16 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
   .print-btn {
     display: block;
     margin: 20px auto 0;
-    background: #f97316;
-    color: #090b10;
-    font-weight: 700;
+    background: #FF5500;
+    color: #0A0A0C;
+    font-weight: 800;
     border: none;
     border-radius: 12px;
     padding: 12px 26px;
     font-size: 14px;
     cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
   @media print {
     body { background: #fff; padding: 0; }
@@ -134,14 +163,14 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
   <div class="sheet">
     <div class="header">
       <div>
-        <div class="brand">${safe(gym?.gym_name || 'FitPro Gym')}</div>
+        <div class="brand">${safe(gym?.gym_name || 'FITPRO GYM')}</div>
         <div class="sub">
           ${extras?.address ? safe(extras.address) + '<br/>' : ''}
-          ${extras?.phone ? 'Ph: ' + safe(extras.phone) + ' • ' : ''}${gym?.upi_id ? 'UPI: ' + safe(gym.upi_id) : 'Digital Membership Receipt'}
+          ${extras?.phone ? 'Ph: ' + safe(extras.phone) + ' • ' : ''}${gym?.upi_id ? 'UPI: ' + safe(gym.upi_id) : 'Official Membership Receipt'}
           ${extras?.gstin ? '<br/>GSTIN: ' + safe(extras.gstin) : ''}
         </div>
       </div>
-      <div class="badge">PAID ✓</div>
+      <div class="badge">${due > 0 ? 'PARTIAL' : 'PAID ✓'}</div>
     </div>
     <div class="body">
       <div class="meta-grid">
@@ -158,8 +187,8 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
           <div class="value">${safe(member?.full_name || 'Member')}</div>
         </div>
         <div style="text-align:right">
-          <div class="label">Phone / Batch</div>
-          <div class="value">${safe(member?.phone || '—')} • ${safe(batch)}</div>
+          <div class="label">Mode / Batch</div>
+          <div class="value">${safe(mode)} • ${safe(batch)}</div>
         </div>
       </div>
 
@@ -173,8 +202,8 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
         </thead>
         <tbody>
           <tr>
-            <td><strong>Gym Membership Renewal</strong><br/><span style="font-size:12px;color:#64748b">${safe(batch)} Batch Access + QR Gate</span></td>
-            <td>${safe(months)} Month${Number(months) > 1 ? 's' : ''}</td>
+            <td><strong>${months > 0 ? 'Gym Membership Renewal' : 'Balance Fee Settlement'}</strong><br/><span style="font-size:12px;color:#64748b">${safe(batch)} Batch Access + QR Gate</span></td>
+            <td>${months > 0 ? `${safe(months)} Month${months > 1 ? 's' : ''}` : 'Settlement'}</td>
             <td><strong>${safe(amount)}</strong></td>
           </tr>
         </tbody>
@@ -185,34 +214,38 @@ export function openPrintableReceipt({ gym, extras, member, payment, receiptNo, 
         <span class="total-amt">${safe(amount)}</span>
       </div>
 
+      ${due > 0 ? `<div class="balance"><span>Balance Pending</span><span>${safe(formatINR(due))}</span></div>` : ''}
+
       <div class="validity">
-        <span><strong>New Membership Expiry Date</strong></span>
+        <span><strong>Valid Till</strong></span>
         <span><strong>${safe(expDate)}</strong></span>
       </div>
     </div>
     <div class="footer">
       ${safe(extras?.receiptNote || 'Fees once paid are non-refundable. Thank you for training with us!')}
-      <br/>Generated by <strong>FitPro v2 Autonomous Gym OS</strong>
+      <br/>Generated by <strong>FITPRO</strong>
     </div>
   </div>
-  <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  <button id="fp-print" class="print-btn">Print / Save as PDF</button>
 </body>
 </html>`
 
   const win = window.open('', '_blank', 'width=720,height=860')
   if (!win) {
-    // Fallback download as HTML file if popups blocked
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `FitPro-Receipt-${receiptNo}.html`
+    a.download = `FITPRO-Receipt-${safe(receiptNo).replace(/[^a-zA-Z0-9_-]/g, '')}.html`
     a.click()
     URL.revokeObjectURL(url)
     return 'downloaded'
   }
+  win.opener = null
   win.document.open()
   win.document.write(html)
   win.document.close()
+  const btn = win.document.getElementById('fp-print')
+  if (btn) btn.addEventListener('click', () => win.print())
   return 'opened'
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { useToast } from './hooks/useToast'
 import { useGymData } from './hooks/useGymData'
-import { formatDate, formatINR, getMemberStatus, openWhatsApp } from './lib/formatters'
+import { decodeSharePassHash, formatDate, formatINR, getMemberStatus, openWhatsApp } from './lib/formatters'
 
 import BootSplash from './components/ui/BootSplash'
 import ToastContainer from './components/ui/ToastContainer'
@@ -10,14 +10,17 @@ import ErrorBoundary from './components/ui/ErrorBoundary'
 import LandingPage from './components/landing/LandingPage'
 import AuthModal from './components/landing/AuthModal'
 import GymSetup from './components/onboarding/GymSetup'
+import ResetPasswordScreen from './components/onboarding/ResetPasswordScreen'
 import AppHeader from './components/layout/AppHeader'
 import BottomNav from './components/layout/BottomNav'
 import Members from './components/members/Members'
 import MemberFormModal from './components/members/MemberFormModal'
 import MemberPassModal from './components/members/MemberPassModal'
 import MemberProfileModal from './components/members/MemberProfileModal'
+import PublicPassView from './components/members/PublicPassView'
 import Finance from './components/finance/Finance'
 import ReceiptModal from './components/finance/ReceiptModal'
+import CollectFeeModal from './components/finance/CollectFeeModal'
 import QuickCollectModal from './components/finance/QuickCollectModal'
 import WorkoutDietModal from './components/tools/WorkoutDietModal'
 import GymTools from './components/tools/GymTools'
@@ -38,6 +41,11 @@ export default function App() {
   const { toasts, showToast, dismissToast } = useToast()
   const gymState = useGymData({ showToast })
 
+  // Check read-only shareable pass link route (/pass#data=...) without auth or DB queries
+  const [publicPass] = useState(() =>
+    window.location.pathname === '/pass' ? decodeSharePassHash() : null
+  )
+
   const [booting, setBooting] = useState(true)
   const [authModal, setAuthModal] = useState({ open: false, mode: 'signin' })
   const [tab, setTab] = useState('dashboard')
@@ -46,6 +54,7 @@ export default function App() {
 
   // Modals
   const [memberForm, setMemberForm] = useState({ open: false, member: null, prefill: null, leadId: null })
+  const [collectTarget, setCollectTarget] = useState(null)
   const [quickCollectOpen, setQuickCollectOpen] = useState(false)
   const [passMember, setPassMember] = useState(null)
   const [profileMember, setProfileMember] = useState(null)
@@ -61,13 +70,16 @@ export default function App() {
 
   const alertMembers = useMemo(() => {
     return gymState.members
-      .filter((m) => getMemberStatus(m).key !== 'active')
+      .filter((m) => {
+        const st = getMemberStatus(m, gymState.memberPauses[m.id])
+        return st.key !== 'active' && st.key !== 'paused'
+      })
       .sort((a, b) => getMemberStatus(a).days - getMemberStatus(b).days)
-  }, [gymState.members])
+  }, [gymState.members, gymState.memberPauses])
 
   function handleSendReminder(member) {
-    const st = getMemberStatus(member)
-    const gymName = gymState.gym?.gym_name || 'FitPro Gym'
+    const st = getMemberStatus(member, gymState.memberPauses[member.id])
+    const gymName = gymState.gym?.gym_name || 'FITPRO Gym'
     const upi = gymState.gym?.upi_id
     const text =
       st.key === 'expired'
@@ -79,34 +91,30 @@ export default function App() {
     showToast(`WhatsApp reminder opened for ${member.full_name}`, 'success')
   }
 
-  function requestCollectFee(member) {
-    const months = Number(member.plan_months || 1)
-    setConfirmState({
-      title: 'Confirm Fee Collection',
-      message: `Collect ${formatINR(member.fee_amount)} from ${member.full_name}? Their pass will auto-extend by ${months} month${months > 1 ? 's' : ''} and open a digital receipt.`,
-      confirmLabel: `Collect ${formatINR(member.fee_amount)}`,
-      variant: 'orange',
-      onConfirm: async () => {
-        setConfirmLoading(true)
-        const res = await gymState.recordPayment(member)
-        setConfirmLoading(false)
-        setConfirmState(null)
-        if (res?.payment) {
-          setReceiptData({
-            payment: res.payment,
-            member: res.member,
-            newExpiry: res.newExpiry,
-          })
-        }
-      },
-    })
+  function openCollectFeeModal(member) {
+    setCollectTarget(member)
+  }
+
+  async function handleConfirmCollectFee({ amount, monthsAdded, paymentMode, balanceDue }) {
+    if (!collectTarget) return { error: 'No member selected' }
+    const res = await gymState.recordPayment(collectTarget, { amount, monthsAdded, paymentMode, balanceDue })
+    if (res?.payment) {
+      setReceiptData({
+        payment: res.payment,
+        member: res.member,
+        newExpiry: res.newExpiry,
+        paymentMode: res.paymentMode,
+        balanceDue: res.balanceDue,
+      })
+    }
+    return res
   }
 
   function requestDeleteMember(member) {
     setConfirmState({
-      title: 'Remove Member Pass?',
-      message: `Delete ${member.full_name} (${member.phone}) permanently? This cannot be undone.`,
-      confirmLabel: 'Delete',
+      title: 'Delete Member Permanently?',
+      message: `Delete ${member.full_name} (${member.phone}) along with all linked payment receipts and attendance records? This cannot be undone.`,
+      confirmLabel: 'Delete Permanently',
       variant: 'danger',
       onConfirm: async () => {
         setConfirmLoading(true)
@@ -168,8 +176,27 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // Public shareable read-only pass (zero auth / zero DB access / zero PII)
+  if (publicPass) {
+    return <PublicPassView passData={publicPass} />
+  }
+
   if (booting || !gymState.authReady) {
     return <BootSplash />
+  }
+
+  // MUST intercept PASSWORD_RECOVERY BEFORE Dashboard / GymSetup!
+  if (gymState.isPasswordRecovery) {
+    return (
+      <>
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+        <ResetPasswordScreen
+          hasSession={Boolean(gymState.session)}
+          onUpdatePassword={gymState.completePasswordReset}
+          onCancel={gymState.signOut}
+        />
+      </>
+    )
   }
 
   if (!gymState.session) {
@@ -217,7 +244,7 @@ export default function App() {
         alertMembers={alertMembers}
         remindersSent={gymState.remindersSent}
         onSendReminder={handleSendReminder}
-        onCollectFee={requestCollectFee}
+        onCollectFee={openCollectFeeModal}
       />
 
       <main className="max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-6">
@@ -236,7 +263,7 @@ export default function App() {
                 onOpenAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
                 onOpenQuickCollect={() => setQuickCollectOpen(true)}
                 onOpenPendingDues={handleOpenPendingDues}
-                onCollectFee={requestCollectFee}
+                onCollectFee={openCollectFeeModal}
                 onSendReminder={handleSendReminder}
                 onOpenReceipt={setReceiptData}
               />
@@ -250,13 +277,16 @@ export default function App() {
             gym={gymState.gym}
             members={gymState.members}
             todayAttendance={gymState.todayAttendance}
+            recentAttendance={gymState.recentAttendance}
             memberPlans={gymState.memberPlans}
+            memberPauses={gymState.memberPauses}
             initialStatusFilter={membersPresetFilter}
             onAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
             onEditMember={(m) => setMemberForm({ open: true, member: m, prefill: null, leadId: null })}
             onDeleteMember={requestDeleteMember}
             onMarkPresent={gymState.markPresent}
-            onCollectFee={requestCollectFee}
+            onCheckOut={gymState.checkOutMember}
+            onCollectFee={openCollectFeeModal}
             onShowPass={setPassMember}
             onSendReminder={handleSendReminder}
             onOpenProfile={setProfileMember}
@@ -271,8 +301,10 @@ export default function App() {
               <QRScanner
                 members={gymState.members}
                 todayAttendance={gymState.todayAttendance}
+                memberPauses={gymState.memberPauses}
                 onMarkPresent={gymState.markPresent}
-                onCollectFee={requestCollectFee}
+                onCheckOut={gymState.checkOutMember}
+                onCollectFee={openCollectFeeModal}
                 onSendReminder={handleSendReminder}
                 showToast={showToast}
               />
@@ -285,6 +317,7 @@ export default function App() {
             gym={gymState.gym}
             members={gymState.members}
             payments={gymState.payments}
+            paymentMeta={gymState.paymentMeta}
             expenses={gymState.expenses}
             enquiries={gymState.enquiries}
             onAddExpense={gymState.addExpense}
@@ -320,14 +353,23 @@ export default function App() {
         open={quickCollectOpen}
         members={gymState.members}
         onClose={() => setQuickCollectOpen(false)}
-        onSelectMember={requestCollectFee}
+        onSelectMember={openCollectFeeModal}
         onAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
+      />
+
+      <CollectFeeModal
+        member={collectTarget}
+        gym={gymState.gym}
+        onClose={() => setCollectTarget(null)}
+        onConfirm={handleConfirmCollectFee}
       />
 
       <MemberFormModal
         open={memberForm.open}
         initialMember={memberForm.member}
         prefill={memberForm.prefill}
+        pauseInfo={memberForm.member ? gymState.memberPauses[memberForm.member.id] : null}
+        onToggleFreeze={gymState.toggleFreezeMember}
         onClose={() => setMemberForm({ open: false, member: null, prefill: null, leadId: null })}
         onSave={handleSaveMember}
       />
@@ -335,6 +377,8 @@ export default function App() {
       <MemberPassModal
         member={passMember}
         gym={gymState.gym}
+        pauseInfo={passMember ? gymState.memberPauses[passMember.id] : null}
+        assignedPlan={passMember ? gymState.memberPlans[passMember.id] : null}
         onClose={() => setPassMember(null)}
         showToast={showToast}
       />

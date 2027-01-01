@@ -11,9 +11,6 @@ export default function Navbar({ onOpenAuth }) {
           <span className="font-athletic font-black text-lg sm:text-2xl text-white tracking-[0.04em] sm:tracking-[0.08em] leading-none whitespace-nowrap">
             FIT<span className="text-[#FF5500]">PRO</span>
           </span>
-          <span className="text-[10px] font-mono font-bold text-[#A3E635] bg-[#A3E635]/10 border border-[#A3E635]/30 px-1.5 py-0.5 rounded hidden sm:inline whitespace-nowrap">
-            v2 LIVE
-          </span>
         </a>
 
         <div className="hidden md:flex items-center gap-7 text-xs font-bold uppercase tracking-wider text-zinc-400">

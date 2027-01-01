@@ -78,10 +78,10 @@ function AuthFormInner({ initialMode, onClose, showToast }) {
     try {
       if (mode === 'forgot') {
         const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-          redirectTo: window.location.origin,
+          redirectTo: `${window.location.origin}/reset-password`,
         })
         if (error) setErrorMsg(mapAuthError(error))
-        else setInfoMsg('Password reset link sent! Check your email inbox.')
+        else setInfoMsg('If an account exists for that email, a password reset link has been sent.')
         return
       }
 

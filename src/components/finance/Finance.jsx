@@ -36,6 +36,7 @@ export default function Finance({
   gym,
   members,
   payments,
+  paymentMeta = {},
   expenses,
   enquiries,
   onAddExpense,
@@ -233,6 +234,9 @@ export default function Finance({
               {filteredPayments.map((p, idx) => {
                 const mem = memberById[p.member_id]
                 const recNo = getReceiptNumber(p, idx)
+                const meta = paymentMeta[p.id] || {}
+                const mode = String(p.payment_mode || meta.payment_mode || 'upi').toUpperCase()
+                const due = Number(p.balance_due ?? meta.balance_due ?? 0)
                 return (
                   <div
                     key={p.id || idx}
@@ -243,7 +247,8 @@ export default function Finance({
                         {mem?.full_name || 'Member Payment'}
                       </p>
                       <p className="text-[11px] font-mono text-zinc-400 truncate">
-                        #{recNo} • {formatDate(getPaymentDateValue(p))} • {p.months_added || 1}M
+                        #{recNo} • {formatDate(getPaymentDateValue(p))} • {mode} • {Number(p.months_added ?? 1) > 0 ? `${p.months_added}M` : 'SETTLE'}
+                        {due > 0 && <span className="text-red-400 font-bold"> • DUE {formatINR(due)}</span>}
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
@@ -252,7 +257,7 @@ export default function Finance({
                       </span>
                       <button
                         type="button"
-                        onClick={() => onOpenReceipt({ payment: p, member: mem, receiptNo: recNo })}
+                        onClick={() => onOpenReceipt({ payment: p, member: mem, receiptNo: recNo, paymentMode: mode.toLowerCase(), balanceDue: due })}
                         className="px-2.5 py-1.5 rounded-xl bg-[#A3E635]/14 hover:bg-[#A3E635]/24 border border-[#A3E635]/35 text-[#A3E635] text-xs font-bold transition"
                       >
                         Receipt

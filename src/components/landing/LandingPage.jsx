@@ -80,7 +80,7 @@ export default function LandingPage({ onOpenAuth }) {
 
         <h1 className="font-athletic text-[46px] sm:text-7xl lg:text-[84px] font-black tracking-[0.02em] leading-[0.96] max-w-4xl mx-auto text-white">
           Command Your Gym Floor.{' '}
-          <span className="text-[#FF5500]">Zero</span> Fee Leakage.
+          <span className="text-[#FF5500]">Run</span> On Autopilot.
         </h1>
 
         <p className="text-zinc-400 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
@@ -209,7 +209,7 @@ export default function LandingPage({ onOpenAuth }) {
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="flex items-center gap-1.5">
             <ShieldCheck size={14} className="text-[#A3E635]" />
-            FITPRO v2 • 100% REAL SUPABASE RLS WORKSPACE
+            FITPRO • 100% REAL SUPABASE RLS WORKSPACE
           </span>
           <span>BUILT FOR INDIAN FITNESS STUDIOS</span>
         </div>

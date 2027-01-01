@@ -6,8 +6,56 @@ export function getTodayISO() {
   return `${y}-${m}-${d}`
 }
 
+export function sanitizeText(value, maxLen = 120) {
+  const str = String(value ?? '')
+  let out = ''
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i)
+    out += code <= 31 || code === 127 ? ' ' : str[i]
+  }
+  return out.trim().slice(0, maxLen)
+}
+
+export function sanitizePhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  return digits.length >= 10 ? digits.slice(-10) : digits
+}
+
+export function isValidUpiId(value) {
+  const v = String(value ?? '').trim()
+  return /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,64}$/.test(v)
+}
+
+export function buildUpiUri({ upiId, name, amount, note }) {
+  const pa = String(upiId ?? '').trim()
+  if (!isValidUpiId(pa)) return ''
+  const am = Number(amount)
+  const params = new URLSearchParams({
+    pa,
+    pn: sanitizeText(name || 'FITPRO Gym', 60),
+    cu: 'INR',
+  })
+  if (Number.isFinite(am) && am > 0 && am <= 1000000) {
+    params.set('am', am.toFixed(2))
+  }
+  if (note) {
+    params.set('tn', sanitizeText(note, 50))
+  }
+  return `upi://pay?${params.toString()}`
+}
+
+export function addDaysISO(dateStr, days) {
+  const base = dateStr ? new Date(`${dateStr.slice(0, 10)}T00:00:00`) : new Date()
+  base.setHours(0, 0, 0, 0)
+  base.setDate(base.getDate() + Number(days || 0))
+  const y = base.getFullYear()
+  const m = String(base.getMonth() + 1).padStart(2, '0')
+  const d = String(base.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export function addMonthsISO(dateStr, months) {
-  const base = dateStr ? new Date(`${dateStr}T00:00:00`) : new Date()
+  const base = dateStr ? new Date(`${dateStr.slice(0, 10)}T00:00:00`) : new Date()
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const start = base > today ? base : today
@@ -27,7 +75,26 @@ export function daysUntil(dateStr) {
   return Math.round((target - today) / (1000 * 60 * 60 * 24))
 }
 
-export function getMemberStatus(member) {
+export function getMemberStatus(member, pauseInfo = null) {
+  const isPaused = Boolean(pauseInfo?.frozenAt || member?.paused_at)
+  const pausedDaysLeft = Number(pauseInfo?.remainingDays ?? member?.paused_days_left ?? 0)
+  if (isPaused) {
+    const totalPlanDays = Math.max(30, Number(member?.plan_months || 1) * 30)
+    const pct = Math.max(4, Math.min(100, Math.round((Math.max(0, pausedDaysLeft) / totalPlanDays) * 100)))
+    return {
+      key: 'paused',
+      label: 'PAUSED',
+      detail: `${Math.max(0, pausedDaysLeft)}d frozen`,
+      days: Math.max(0, pausedDaysLeft),
+      progressPct: pct,
+      barClass: 'bg-zinc-400',
+      badgeClass: 'bg-zinc-500/18 text-zinc-200 border-zinc-400/40',
+      dotClass: 'bg-zinc-300',
+      cardAccent: 'bg-zinc-500',
+      daysTextClass: 'text-zinc-300',
+    }
+  }
+
   const days = daysUntil(member?.expiry_date)
   const totalPlanDays = Math.max(30, Number(member?.plan_months || 1) * 30)
   const clampedDays = Math.max(0, Math.min(totalPlanDays, days))
@@ -107,12 +174,29 @@ export function formatINR(amount, { compact = false } = {}) {
 export function formatDate(dateStr) {
   if (!dateStr) return '—'
   const date = new Date(dateStr.length === 10 ? `${dateStr}T00:00:00` : dateStr)
-  if (Number.isNaN(date.getTime())) return dateStr
+  if (Number.isNaN(date.getTime())) return String(dateStr).slice(0, 20)
   return date.toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   })
+}
+
+export function formatTime(isoStr) {
+  if (!isoStr) return ''
+  const date = new Date(isoStr)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+}
+
+export function formatDuration(startIso, endIso) {
+  if (!startIso || !endIso) return ''
+  const ms = new Date(endIso) - new Date(startIso)
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const totalMins = Math.max(1, Math.round(ms / 60000))
+  const h = Math.floor(totalMins / 60)
+  const m = totalMins % 60
+  return h > 0 ? `${h}h ${m}m` : `${m}m`
 }
 
 export function formatPassCode(memberId) {
@@ -121,11 +205,9 @@ export function formatPassCode(memberId) {
 }
 
 export function buildWhatsAppUrl(phone, text) {
-  const digits = String(phone || '').replace(/\D/g, '')
-  if (!digits) return ''
-  const tenDigit = digits.length >= 10 ? digits.slice(-10) : digits
-  const fullPhone = digits.length > 10 && digits.startsWith('91') ? digits : `91${tenDigit}`
-  return `https://wa.me/${fullPhone}?text=${encodeURIComponent(text)}`
+  const digits = sanitizePhone(phone)
+  if (!digits || digits.length < 10) return ''
+  return `https://wa.me/91${digits}?text=${encodeURIComponent(text)}`
 }
 
 export function openWhatsApp(phone, text) {
@@ -135,9 +217,13 @@ export function openWhatsApp(phone, text) {
   return true
 }
 
+// Mitigates CSV Formula Injection (CWE-1236) in Excel / Google Sheets
 export function exportToCSV(filename, headers, rows) {
   const escapeCell = (val) => {
-    const str = String(val ?? '')
+    let str = String(val ?? '')
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`
+    }
     if (/[",\n\r]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`
     }
@@ -169,6 +255,13 @@ export function getReceiptNumber(payment, index = 0) {
 
 export function getPaymentDateValue(payment) {
   return payment?.payment_date || payment?.paid_at || payment?.created_at || getTodayISO()
+}
+
+export function getPaymentModeLabel(mode) {
+  const m = String(mode || 'upi').toLowerCase()
+  if (m === 'cash') return 'Cash'
+  if (m === 'card') return 'Card'
+  return 'UPI'
 }
 
 export function computeBMI(weightKg, heightCm) {
@@ -248,7 +341,7 @@ export function getBatchLabel(batch) {
   if (batch === 'morning') return 'Morning'
   if (batch === 'evening') return 'Evening'
   if (batch === 'both') return 'Both'
-  return batch || 'General'
+  return sanitizeText(batch || 'General', 24)
 }
 
 export function monthKey(dateStr) {
@@ -265,23 +358,76 @@ export function monthLabel(key) {
   return d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })
 }
 
-export function getReceiptText({ gym, member, payment, receiptNo, newExpiry }) {
+export function getReceiptText({ gym, member, payment, receiptNo, newExpiry, paymentMode, balanceDue }) {
   const paidDate = formatDate(getPaymentDateValue(payment))
   const expDate = formatDate(newExpiry || member?.expiry_date)
+  const mode = getPaymentModeLabel(paymentMode || payment?.payment_mode)
+  const due = Number(balanceDue ?? payment?.balance_due ?? 0)
+  const months = Number(payment?.months_added ?? member?.plan_months ?? 1)
   return [
-    `*PAYMENT RECEIPT — ${gym?.gym_name || 'FitPro Gym'}* ✅`,
-    `Receipt No: #${receiptNo}`,
+    `*PAYMENT RECEIPT — ${sanitizeText(gym?.gym_name || 'FITPRO Gym', 60)}* ✅`,
+    `Receipt #: *#${receiptNo}*`,
     `Date: ${paidDate}`,
     `--------------------------------`,
-    `Member: ${member?.full_name || 'Member'}`,
-    `Phone: ${member?.phone || '-'}`,
+    `Member: *${sanitizeText(member?.full_name || 'Member', 60)}*`,
     `Batch: ${getBatchLabel(member?.batch)}`,
-    `Plan: ${payment?.months_added || member?.plan_months || 1} Month(s)`,
+    `Plan: ${months > 0 ? `${months} Month${months > 1 ? 's' : ''}` : 'Balance Settlement'}`,
+    `Payment Mode: ${mode}`,
     `Amount Paid: *${formatINR(payment?.amount)}*`,
-    `New Expiry Date: *${expDate}*`,
-    `Status: PAID ✅`,
+    due > 0 ? `Balance Pending: *${formatINR(due)}*` : null,
+    `Valid Till: *${expDate}*`,
+    `Status: *${due > 0 ? 'PARTIAL PAID' : 'PAID ✅'}*`,
     `--------------------------------`,
-    `Keep training hard at *${gym?.gym_name}*! 💪`,
-    `_Powered by FitPro v2_`,
-  ].join('\n')
+    `Thank you for training with *${sanitizeText(gym?.gym_name || 'FITPRO Gym', 60)}*! 💪`,
+    `_Powered by FITPRO_`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+// Privacy-safe read-only shareable pass URL (zero phone/fee/PII exposed!)
+export function buildSharePassUrl({ gym, member, status, planName }) {
+  const payload = {
+    g: sanitizeText(gym?.gym_name || 'FITPRO Gym', 60),
+    n: sanitizeText(member?.full_name || 'Member', 60),
+    id: sanitizeText(member?.id || '', 80),
+    b: ['morning', 'evening', 'both'].includes(member?.batch) ? member.batch : 'both',
+    e: String(member?.expiry_date || '').slice(0, 10),
+    m: Math.min(36, Math.max(1, Number(member?.plan_months || 1))),
+    p: planName ? sanitizeText(planName, 60) : '',
+    s: status?.key === 'paused' ? 1 : 0,
+    d: status?.key === 'paused' ? Math.max(0, Number(status?.days || 0)) : 0,
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify(payload))
+  let binary = ''
+  bytes.forEach((b) => { binary += String.fromCharCode(b) })
+  const b64url = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return `${window.location.origin}/pass#data=${b64url}`
+}
+
+export function decodeSharePassHash() {
+  try {
+    const hash = window.location.hash || ''
+    const match = hash.match(/data=([A-Za-z0-9\-_]+)/)
+    if (!match) return null
+    const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/')
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4)
+    const raw = atob(padded)
+    const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0))
+    const parsed = JSON.parse(new TextDecoder().decode(bytes))
+    if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.n) return null
+    return {
+      gym_name: sanitizeText(parsed.g || 'FITPRO Gym', 60),
+      full_name: sanitizeText(parsed.n, 60),
+      id: sanitizeText(parsed.id, 80).replace(/[^a-zA-Z0-9\-_]/g, ''),
+      batch: ['morning', 'evening', 'both'].includes(parsed.b) ? parsed.b : 'both',
+      expiry_date: /^\d{4}-\d{2}-\d{2}$/.test(String(parsed.e)) ? String(parsed.e) : '',
+      plan_months: Math.min(36, Math.max(1, Number(parsed.m || 1))),
+      plan_name: sanitizeText(parsed.p || '', 60),
+      paused_at: parsed.s === 1 ? 'paused' : null,
+      paused_days_left: Math.max(0, Math.min(1095, Number(parsed.d || 0))),
+    }
+  } catch {
+    return null
+  }
 }
