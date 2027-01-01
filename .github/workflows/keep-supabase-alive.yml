@@ -1,0 +1,36 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: '0 9 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Ping Supabase REST endpoint
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "Error: Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+
+          ENDPOINT="${VITE_SUPABASE_URL%/}/rest/v1/"
+          HTTP_STATUS=$(curl --silent --show-error --max-time 30 \
+            --output /dev/null --write-out "%{http_code}" \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+            "$ENDPOINT")
+
+          echo "Supabase REST ping HTTP status: $HTTP_STATUS"
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "Ping returned non-2xx status ($HTTP_STATUS)."
+            exit 1
+          fi
