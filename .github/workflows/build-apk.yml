@@ -20,14 +20,20 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
-      - name: Generate App Logo from Website Favicon
-        run: |
-          sudo apt-get update && sudo apt-get install -y librsvg2-bin
-          mkdir -p assets
-          rsvg-convert -w 1024 -h 1024 public/favicon.svg -o assets/icon-only.png
-          npx --yes @capacitor/assets generate --android
       - name: Sync Android Project
         run: npx cap sync android
+      - name: Force Replace App Logo
+        run: |
+          sudo apt-get update && sudo apt-get install -y librsvg2-bin
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rsvg-convert -w 48 -h 48 public/favicon.svg -o android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          rsvg-convert -w 72 -h 72 public/favicon.svg -o android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          rsvg-convert -w 96 -h 96 public/favicon.svg -o android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          rsvg-convert -w 144 -h 144 public/favicon.svg -o android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          rsvg-convert -w 192 -h 192 public/favicon.svg -o android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
