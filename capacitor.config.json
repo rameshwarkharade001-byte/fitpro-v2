@@ -1,0 +1,9 @@
+{
+  "appId": "com.fitpro.gym",
+  "appName": "FITPRO",
+  "webDir": "dist",
+  "server": {
+    "url": "https://fitpro-v2.vercel.app",
+    "cleartext": true
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FITPRO</string>
+    <string name="title_activity_main">FITPRO</string>
+    <string name="package_name">com.fitpro.gym</string>
+    <string name="custom_url_scheme">com.fitpro.gym</string>
+</resources>
