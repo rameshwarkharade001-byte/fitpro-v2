@@ -22,66 +22,66 @@ export default function MemberPassModal({ member, gym, onClose, showToast }) {
       canvas.height = 960
       const ctx = canvas.getContext('2d')
 
-      // Background gradient
+      // Matte carbon background
       const bg = ctx.createLinearGradient(0, 0, 720, 960)
-      bg.addColorStop(0, '#090b10')
-      bg.addColorStop(1, '#141a29')
+      bg.addColorStop(0, '#0A0A0C')
+      bg.addColorStop(1, '#141419')
       ctx.fillStyle = bg
       ctx.fillRect(0, 0, 720, 960)
 
-      // Top accent bar
+      // Volt-to-Lime athletic top stripe
       const bar = ctx.createLinearGradient(0, 0, 720, 0)
-      bar.addColorStop(0, '#f97316')
-      bar.addColorStop(1, '#06b6d4')
+      bar.addColorStop(0, '#FF5500')
+      bar.addColorStop(1, status.key === 'expired' ? '#EF4444' : '#A3E635')
       ctx.fillStyle = bar
-      ctx.fillRect(0, 0, 720, 14)
+      ctx.fillRect(0, 0, 720, 16)
 
       // Gym title
-      ctx.fillStyle = '#fb923c'
+      ctx.fillStyle = '#FF5500'
       ctx.font = 'bold 24px sans-serif'
       ctx.textAlign = 'center'
-      ctx.fillText('DIGITAL MEMBERSHIP PASS', 360, 78)
+      ctx.fillText('DIGITAL GYM ID PASS', 360, 78)
 
       ctx.fillStyle = '#ffffff'
-      ctx.font = '800 42px sans-serif'
-      ctx.fillText(gym?.gym_name || 'FitPro Gym', 360, 134)
+      ctx.font = '900 44px sans-serif'
+      ctx.fillText((gym?.gym_name || 'FITPRO GYM').toUpperCase(), 360, 134)
 
       // White QR panel
       ctx.fillStyle = '#ffffff'
       ctx.beginPath()
-      ctx.roundRect(140, 190, 440, 440, 36)
+      ctx.roundRect(140, 190, 440, 440, 32)
       ctx.fill()
 
       ctx.drawImage(img, 180, 230, 360, 360)
 
       // Member name & info
       ctx.fillStyle = '#ffffff'
-      ctx.font = '800 40px sans-serif'
-      ctx.fillText(member.full_name, 360, 705)
+      ctx.font = '900 42px sans-serif'
+      ctx.fillText(member.full_name.toUpperCase(), 360, 705)
 
-      ctx.fillStyle = '#94a3b8'
-      ctx.font = '600 24px sans-serif'
+      ctx.fillStyle = '#A1A1AA'
+      ctx.font = '700 24px sans-serif'
       ctx.fillText(`${getBatchLabel(member.batch).toUpperCase()} BATCH  •  ${member.phone}`, 360, 752)
 
-      ctx.fillStyle = status.key === 'expired' ? '#fb7185' : '#34d399'
+      ctx.fillStyle = status.key === 'expired' ? '#EF4444' : status.key === 'expiring' ? '#FF5500' : '#A3E635'
       ctx.font = 'bold 26px sans-serif'
       ctx.fillText(`VALID TILL ${formatDate(member.expiry_date).toUpperCase()}`, 360, 816)
 
-      ctx.fillStyle = '#64748b'
+      ctx.fillStyle = '#71717A'
       ctx.font = '500 20px sans-serif'
-      ctx.fillText(`ID: ${member.id}  •  Powered by FitPro v2`, 360, 900)
+      ctx.fillText(`ID: ${member.id}  •  FITPRO v2`, 360, 900)
 
       const link = document.createElement('a')
       link.download = `FitPro-Pass-${member.full_name.replace(/\s+/g, '-')}.png`
       link.href = canvas.toDataURL('image/png')
       link.click()
-      showToast?.('Digital QR Pass saved as PNG!', 'success')
+      showToast?.('Digital Gym ID saved as PNG!', 'success')
     }
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgData)}`
   }
 
   function sharePassWhatsApp() {
-    const text = `Hi ${member.full_name} 👋,\n\nHere is your *${gym?.gym_name}* Digital Membership Pass:\n• Member ID: ${member.id}\n• Batch: ${getBatchLabel(member.batch)}\n• Valid Till: *${formatDate(member.expiry_date)}*\n\nShow your QR pass at reception for instant check-in! 💪`
+    const text = `Hi ${member.full_name} 👋,\n\nHere is your *${gym?.gym_name}* Digital Gym ID Pass:\n• Member ID: ${member.id}\n• Batch: ${getBatchLabel(member.batch)}\n• Valid Till: *${formatDate(member.expiry_date)}*\n\nShow your QR pass at reception for instant check-in! 💪`
     openWhatsApp(member.phone, text)
   }
 
@@ -91,11 +91,10 @@ export default function MemberPassModal({ member, gym, onClose, showToast }) {
   }
 
   return (
-    <Modal open={Boolean(member)} onClose={onClose} title="Digital QR Pass" subtitle={gym?.gym_name} maxWidth="max-w-sm">
+    <Modal open={Boolean(member)} onClose={onClose} title="Digital Gym ID Pass" subtitle={gym?.gym_name} maxWidth="max-w-sm">
       <div className="space-y-4">
-        {/* Styled Pass Card */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#0c1018] via-[#131929] to-[#0c1018] border border-white/12 overflow-hidden shadow-2xl">
-          <div className="h-1.5 bg-gradient-to-r from-orange-500 via-amber-400 to-cyan-400" />
+        <div className="rounded-3xl bg-[#0D0D11] border border-white/12 overflow-hidden shadow-2xl">
+          <div className={`h-2 ${status.key === 'expired' ? 'stripe-expired bg-red-500/40' : 'bg-gradient-to-r from-[#FF5500] to-[#A3E635]'}`} />
           <div className="p-5 text-center space-y-4">
             <div className="flex items-center justify-center gap-2">
               <StatusBadge {...status} />
@@ -104,17 +103,17 @@ export default function MemberPassModal({ member, gym, onClose, showToast }) {
 
             <div
               ref={qrWrapRef}
-              className="mx-auto w-fit bg-white p-4 rounded-2xl shadow-xl shadow-black/40"
+              className="mx-auto w-fit bg-white p-4 rounded-2xl shadow-xl shadow-black/50"
             >
               <QRCodeSVG value={member.id} size={184} level="M" includeMargin={false} />
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-extrabold text-white">{member.full_name}</h3>
+              <h3 className="font-athletic text-2xl font-black text-white tracking-wide">{member.full_name}</h3>
               <p className="text-xs text-zinc-400 font-mono">{member.phone}</p>
               <p className="text-xs font-semibold text-zinc-300 flex items-center justify-center gap-1.5 pt-1">
-                <CheckCircle2 size={13} className={status.key === 'expired' ? 'text-rose-400' : 'text-emerald-400'} />
-                Valid Till <span className="text-white">{formatDate(member.expiry_date)}</span>
+                <CheckCircle2 size={13} className={status.daysTextClass} />
+                Valid Till <span className="text-white font-bold">{formatDate(member.expiry_date)}</span>
               </p>
             </div>
 
@@ -132,14 +131,14 @@ export default function MemberPassModal({ member, gym, onClose, showToast }) {
           <button
             type="button"
             onClick={downloadPassPNG}
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
           >
-            <Download size={15} /> Save Card PNG
+            <Download size={15} /> Save PNG
           </button>
           <button
             type="button"
             onClick={sharePassWhatsApp}
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#A3E635]/18 hover:bg-[#A3E635]/28 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold transition"
           >
             <MessageCircle size={15} /> WhatsApp
           </button>

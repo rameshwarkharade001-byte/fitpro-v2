@@ -18,6 +18,7 @@ import MemberPassModal from './components/members/MemberPassModal'
 import MemberProfileModal from './components/members/MemberProfileModal'
 import Finance from './components/finance/Finance'
 import ReceiptModal from './components/finance/ReceiptModal'
+import QuickCollectModal from './components/finance/QuickCollectModal'
 import WorkoutDietModal from './components/tools/WorkoutDietModal'
 import GymTools from './components/tools/GymTools'
 
@@ -26,9 +27,9 @@ const QRScanner = lazy(() => import('./components/scanner/QRScanner'))
 
 function TabFallback() {
   return (
-    <div className="glass-card rounded-3xl p-10 text-center space-y-2 animate-pulse">
+    <div className="gym-card rounded-3xl p-10 text-center space-y-2 animate-pulse">
       <div className="w-24 h-2.5 bg-white/10 rounded-full mx-auto" />
-      <p className="text-xs text-zinc-400">Loading module…</p>
+      <p className="text-xs font-mono text-zinc-400">LOADING MODULE…</p>
     </div>
   )
 }
@@ -40,9 +41,12 @@ export default function App() {
   const [booting, setBooting] = useState(true)
   const [authModal, setAuthModal] = useState({ open: false, mode: 'signin' })
   const [tab, setTab] = useState('dashboard')
+  const [membersPresetFilter, setMembersPresetFilter] = useState('all')
+  const [membersNavKey, setMembersNavKey] = useState(0)
 
-  // Feature Modals
+  // Modals
   const [memberForm, setMemberForm] = useState({ open: false, member: null, prefill: null, leadId: null })
+  const [quickCollectOpen, setQuickCollectOpen] = useState(false)
   const [passMember, setPassMember] = useState(null)
   const [profileMember, setProfileMember] = useState(null)
   const [receiptData, setReceiptData] = useState(null)
@@ -51,7 +55,7 @@ export default function App() {
   const [confirmLoading, setConfirmLoading] = useState(false)
 
   useEffect(() => {
-    const timer = setTimeout(() => setBooting(false), 1150)
+    const timer = setTimeout(() => setBooting(false), 950)
     return () => clearTimeout(timer)
   }, [])
 
@@ -67,7 +71,7 @@ export default function App() {
     const upi = gymState.gym?.upi_id
     const text =
       st.key === 'expired'
-        ? `Hello ${member.full_name} 👋,\n\nYour membership at *${gymName}* expired on *${formatDate(member.expiry_date)}*. Please renew (*${formatINR(member.fee_amount)}*) to reactivate your QR gate pass.${upi ? `\n\n💳 Pay via UPI: *${upi}*` : ''}\n\nSee you back soon! 💪`
+        ? `Hello ${member.full_name} 👋,\n\nYour membership at *${gymName}* expired on *${formatDate(member.expiry_date)}*. Please renew (*${formatINR(member.fee_amount)}*) to reactivate your QR gate pass.${upi ? `\n\n💳 Pay via UPI: *${upi}*` : ''}\n\nSee you back on the floor! 💪`
         : `Hello ${member.full_name} 👋,\n\nYour gym fee of *${formatINR(member.fee_amount)}* at *${gymName}* is due (Expiry: *${formatDate(member.expiry_date)}*).${upi ? `\n\n💳 Pay easily via UPI: *${upi}*` : ''}\n\nThank you! 💪`
 
     openWhatsApp(member.phone, text)
@@ -78,8 +82,8 @@ export default function App() {
   function requestCollectFee(member) {
     const months = Number(member.plan_months || 1)
     setConfirmState({
-      title: 'Confirm Fee Payment',
-      message: `Record ${formatINR(member.fee_amount)} payment for ${member.full_name}? Validity will auto-extend by ${months} month${months > 1 ? 's' : ''} and generate a digital receipt.`,
+      title: 'Confirm Fee Collection',
+      message: `Collect ${formatINR(member.fee_amount)} from ${member.full_name}? Their pass will auto-extend by ${months} month${months > 1 ? 's' : ''} and open a digital receipt.`,
       confirmLabel: `Collect ${formatINR(member.fee_amount)}`,
       variant: 'orange',
       onConfirm: async () => {
@@ -100,8 +104,8 @@ export default function App() {
 
   function requestDeleteMember(member) {
     setConfirmState({
-      title: 'Remove Member?',
-      message: `Are you sure you want to delete ${member.full_name} (${member.phone})? This action cannot be undone.`,
+      title: 'Remove Member Pass?',
+      message: `Delete ${member.full_name} (${member.phone}) permanently? This cannot be undone.`,
       confirmLabel: 'Delete',
       variant: 'danger',
       onConfirm: async () => {
@@ -116,7 +120,7 @@ export default function App() {
   function requestDeleteExpense(expense) {
     setConfirmState({
       title: 'Delete Expense?',
-      message: `Remove "${expense.title}" (${formatINR(expense.amount)}) from your expense log?`,
+      message: `Remove "${expense.title}" (${formatINR(expense.amount)}) from cashflow?`,
       confirmLabel: 'Delete',
       variant: 'danger',
       onConfirm: async () => {
@@ -149,7 +153,18 @@ export default function App() {
   }
 
   function handleNavigate(nextTab) {
+    if (nextTab === 'members') {
+      setMembersPresetFilter('all')
+      setMembersNavKey((k) => k + 1)
+    }
     setTab(nextTab)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleOpenPendingDues() {
+    setMembersPresetFilter('expiring')
+    setMembersNavKey((k) => k + 1)
+    setTab('members')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -157,25 +172,15 @@ export default function App() {
     return <BootSplash />
   }
 
-  if (!gymState.session && !gymState.demoMode) {
+  if (!gymState.session) {
     return (
       <>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-        <LandingPage
-          onOpenAuth={(mode = 'signin') => setAuthModal({ open: true, mode })}
-          onStartDemo={() => {
-            gymState.startDemo()
-            setTab('dashboard')
-          }}
-        />
+        <LandingPage onOpenAuth={(mode = 'signin') => setAuthModal({ open: true, mode })} />
         <AuthModal
           open={authModal.open}
           initialMode={authModal.mode}
           onClose={() => setAuthModal((a) => ({ ...a, open: false }))}
-          onStartDemo={() => {
-            gymState.startDemo()
-            setTab('dashboard')
-          }}
           showToast={showToast}
         />
       </>
@@ -197,15 +202,13 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#090b10] text-white relative overflow-x-clip pb-28 md:pb-12">
-      {/* Subtle persistent background glow */}
-      <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[min(860px,120vw)] h-[280px] bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.09),rgba(6,182,212,0.05)_50%,transparent_75%)] blur-3xl -z-10" />
+    <div className="min-h-dvh bg-[#0A0A0C] text-white relative overflow-x-clip pb-28 md:pb-12">
+      <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[min(860px,120vw)] h-[240px] bg-[radial-gradient(ellipse_at_top,rgba(255,85,0,0.08),transparent_72%)] blur-3xl -z-10" />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <AppHeader
         gym={gymState.gym}
-        demoMode={gymState.demoMode}
         tab={tab}
         setTab={handleNavigate}
         dataLoading={gymState.dataLoading}
@@ -231,6 +234,8 @@ export default function App() {
                 remindersSent={gymState.remindersSent}
                 onNavigate={handleNavigate}
                 onOpenAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
+                onOpenQuickCollect={() => setQuickCollectOpen(true)}
+                onOpenPendingDues={handleOpenPendingDues}
                 onCollectFee={requestCollectFee}
                 onSendReminder={handleSendReminder}
                 onOpenReceipt={setReceiptData}
@@ -241,10 +246,12 @@ export default function App() {
 
         {tab === 'members' && (
           <Members
+            key={`members-${membersNavKey}-${membersPresetFilter}`}
             gym={gymState.gym}
             members={gymState.members}
             todayAttendance={gymState.todayAttendance}
             memberPlans={gymState.memberPlans}
+            initialStatusFilter={membersPresetFilter}
             onAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
             onEditMember={(m) => setMemberForm({ open: true, member: m, prefill: null, leadId: null })}
             onDeleteMember={requestDeleteMember}
@@ -264,7 +271,6 @@ export default function App() {
               <QRScanner
                 members={gymState.members}
                 todayAttendance={gymState.todayAttendance}
-                demoMode={gymState.demoMode}
                 onMarkPresent={gymState.markPresent}
                 onCollectFee={requestCollectFee}
                 onSendReminder={handleSendReminder}
@@ -310,7 +316,14 @@ export default function App() {
 
       <BottomNav tab={tab} setTab={handleNavigate} alertCount={alertMembers.length} />
 
-      {/* Modals */}
+      <QuickCollectModal
+        open={quickCollectOpen}
+        members={gymState.members}
+        onClose={() => setQuickCollectOpen(false)}
+        onSelectMember={requestCollectFee}
+        onAddMember={() => setMemberForm({ open: true, member: null, prefill: null, leadId: null })}
+      />
+
       <MemberFormModal
         open={memberForm.open}
         initialMember={memberForm.member}

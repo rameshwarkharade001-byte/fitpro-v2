@@ -29,43 +29,63 @@ export function daysUntil(dateStr) {
 
 export function getMemberStatus(member) {
   const days = daysUntil(member?.expiry_date)
+  const totalPlanDays = Math.max(30, Number(member?.plan_months || 1) * 30)
+  const clampedDays = Math.max(0, Math.min(totalPlanDays, days))
+  const progressPct = days < 0 ? 0 : Math.max(4, Math.round((clampedDays / totalPlanDays) * 100))
+
   if (days < 0) {
     return {
       key: 'expired',
-      label: 'Expired',
-      detail: `${Math.abs(days)}d ago`,
+      label: 'EXPIRED',
+      detail: `${Math.abs(days)}d overdue`,
       days,
-      badgeClass: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-      dotClass: 'bg-rose-400',
+      progressPct: 0,
+      barClass: 'bg-red-500',
+      badgeClass: 'bg-red-500/18 text-red-400 border-red-500/40',
+      dotClass: 'bg-red-500',
+      cardAccent: 'bg-red-500',
+      daysTextClass: 'text-red-400',
     }
   }
   if (days <= 5) {
     return {
       key: 'expiring',
-      label: days === 0 ? 'Expires Today' : 'Expiring Soon',
-      detail: days === 0 ? 'Today' : `in ${days}d`,
+      label: days === 0 ? 'EXPIRES TODAY' : 'EXPIRING',
+      detail: days === 0 ? 'Due today' : `${days}d left`,
       days,
-      badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-      dotClass: 'bg-amber-400',
+      progressPct,
+      barClass: 'bg-[#FF5500]',
+      badgeClass: 'bg-[#FF5500]/18 text-[#FF7A33] border-[#FF5500]/45',
+      dotClass: 'bg-[#FF5500] animate-pulse',
+      cardAccent: 'bg-[#FF5500]',
+      daysTextClass: 'text-[#FF7A33]',
     }
   }
   if (member?.fee_status === 'pending') {
     return {
       key: 'pending',
-      label: 'Fee Pending',
+      label: 'FEE DUE',
       detail: `${days}d left`,
       days,
-      badgeClass: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
-      dotClass: 'bg-orange-400',
+      progressPct,
+      barClass: 'bg-[#FF5500]',
+      badgeClass: 'bg-[#FF5500]/15 text-[#FF8A4C] border-[#FF5500]/40',
+      dotClass: 'bg-[#FF5500]',
+      cardAccent: 'bg-[#FF5500]',
+      daysTextClass: 'text-[#FF8A4C]',
     }
   }
   return {
     key: 'active',
-    label: 'Active',
+    label: 'ACTIVE',
     detail: `${days}d left`,
     days,
-    badgeClass: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-    dotClass: 'bg-emerald-400',
+    progressPct,
+    barClass: 'bg-[#A3E635]',
+    badgeClass: 'bg-[#A3E635]/15 text-[#A3E635] border-[#A3E635]/40',
+    dotClass: 'bg-[#A3E635]',
+    cardAccent: 'bg-[#A3E635]',
+    daysTextClass: 'text-[#A3E635]',
   }
 }
 
@@ -95,16 +115,9 @@ export function formatDate(dateStr) {
   })
 }
 
-export function formatDateTime(dateStr) {
-  if (!dateStr) return '—'
-  const date = new Date(dateStr)
-  if (Number.isNaN(date.getTime())) return dateStr
-  return date.toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+export function formatPassCode(memberId) {
+  const clean = String(memberId || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+  return `ID-${clean.slice(-6).padStart(6, '0')}`
 }
 
 export function buildWhatsAppUrl(phone, text) {
@@ -163,22 +176,21 @@ export function computeBMI(weightKg, heightCm) {
   const h = Number(heightCm) / 100
   if (!w || !h || w <= 0 || h <= 0) return null
   const bmi = w / (h * h)
-  // Asian/Indian BMI cutoffs (WHO Asian-Pacific guideline)
   let category = 'Normal'
-  let color = 'text-emerald-400'
-  let bg = 'bg-emerald-500/15 border-emerald-500/30'
+  let color = 'text-[#A3E635]'
+  let bg = 'bg-[#A3E635]/15 border-[#A3E635]/35'
   if (bmi < 18.5) {
     category = 'Underweight'
-    color = 'text-cyan-400'
-    bg = 'bg-cyan-500/15 border-cyan-500/30'
+    color = 'text-zinc-200'
+    bg = 'bg-white/10 border-white/20'
   } else if (bmi >= 23 && bmi < 25) {
     category = 'Overweight'
-    color = 'text-amber-300'
-    bg = 'bg-amber-500/15 border-amber-500/30'
+    color = 'text-[#FF7A33]'
+    bg = 'bg-[#FF5500]/15 border-[#FF5500]/35'
   } else if (bmi >= 25) {
     category = 'Obese'
-    color = 'text-rose-400'
-    bg = 'bg-rose-500/15 border-rose-500/30'
+    color = 'text-red-400'
+    bg = 'bg-red-500/15 border-red-500/35'
   }
   const minIdeal = Math.round(18.5 * h * h)
   const maxIdeal = Math.round(22.9 * h * h)
@@ -191,7 +203,6 @@ export function computeBMI(weightKg, heightCm) {
   }
 }
 
-// Offline Web Audio synthesizer for instant QR Scanner feedback chimes
 let audioCtx = null
 export function playScanSound(type = 'success') {
   try {
@@ -270,7 +281,7 @@ export function getReceiptText({ gym, member, payment, receiptNo, newExpiry }) {
     `New Expiry Date: *${expDate}*`,
     `Status: PAID ✅`,
     `--------------------------------`,
-    `Thank you for training with *${gym?.gym_name}*! 💪`,
-    `_Powered by FitPro v2 OS_`,
+    `Keep training hard at *${gym?.gym_name}*! 💪`,
+    `_Powered by FitPro v2_`,
   ].join('\n')
 }

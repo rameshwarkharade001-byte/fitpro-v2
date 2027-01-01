@@ -61,17 +61,17 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#161d2e] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#0C0C10] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-400">
+          <div className="w-10 h-10 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/35 flex items-center justify-center text-[#A3E635]">
             <Scale size={19} />
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Current BMI</p>
             {liveBMI ? (
-              <p className="text-xl font-extrabold text-white tabular-nums">
+              <p className="font-athletic text-2xl font-black text-white tabular-nums">
                 {liveBMI.value}{' '}
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ml-1 ${liveBMI.bg} ${liveBMI.color}`}>
+                <span className={`font-sans text-xs font-bold px-2 py-0.5 rounded-full border ml-1 ${liveBMI.bg} ${liveBMI.color}`}>
                   {liveBMI.category}
                 </span>
               </p>
@@ -83,14 +83,14 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
         {liveBMI && (
           <div className="text-right">
             <p className="text-[10px] text-zinc-400 uppercase tracking-wider">Ideal Weight</p>
-            <p className="text-xs font-mono font-bold text-emerald-400">{liveBMI.idealRange}</p>
+            <p className="text-xs font-mono font-bold text-[#A3E635]">{liveBMI.idealRange}</p>
           </div>
         )}
       </div>
 
-      <form onSubmit={handleAddLog} className="space-y-3 bg-white/[0.02] border border-white/8 rounded-2xl p-4">
-        <p className="text-xs font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5">
-          <Activity size={13} /> Log Body Measurement
+      <form onSubmit={handleAddLog} className="space-y-3 bg-[#0C0C10] border border-white/8 rounded-2xl p-4">
+        <p className="font-athletic text-base font-black text-[#FF5500] tracking-wider flex items-center gap-1.5">
+          <Activity size={14} /> Log Body Measurement
         </p>
         <div className="grid grid-cols-3 gap-2.5">
           <div>
@@ -131,24 +131,24 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
-            placeholder="Coach note (e.g. Strength up on squats)"
+            placeholder="Coach note (optional)"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="flex-1 min-w-0 input-dark rounded-xl px-3 py-2 text-xs"
           />
           <button
             type="submit"
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-orange-500 hover:bg-orange-400 text-[#090b10] font-bold px-4 py-2 rounded-xl text-xs transition"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-sm font-black tracking-wider px-4 py-2 rounded-xl transition"
           >
-            <Plus size={14} /> Add Log
+            <Plus size={14} strokeWidth={2.7} /> ADD LOG
           </button>
         </div>
       </form>
 
-      <div className="rounded-2xl bg-white/[0.03] border border-white/8 p-3.5 flex items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#0C0C10] border border-white/8 p-3.5 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold text-white flex items-center gap-1.5">
-            <Sparkles size={13} className="text-cyan-400" />
+            <Sparkles size={13} className="text-[#FF5500]" />
             {assignedPlan ? assignedPlan.name : 'No Workout / Diet Plan Assigned'}
           </p>
           <p className="text-[11px] text-zinc-400 truncate mt-0.5">
@@ -161,7 +161,7 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
             onClose()
             onOpenWorkoutBuilder(member)
           }}
-          className="shrink-0 px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold transition"
+          className="shrink-0 px-3 py-2 rounded-xl bg-[#A3E635]/14 hover:bg-[#A3E635]/24 border border-[#A3E635]/35 text-[#A3E635] text-xs font-bold transition"
         >
           {assignedPlan ? 'Edit Plan' : 'Assign'}
         </button>
@@ -174,7 +174,7 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
             <button
               type="button"
               onClick={shareProgressWhatsApp}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#A3E635] hover:underline"
             >
               <MessageCircle size={13} /> Share Latest on WhatsApp
             </button>
@@ -191,12 +191,12 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
               const prev = entries[idx + 1]
               const delta = prev ? Number((entry.weightKg - prev.weightKg).toFixed(1)) : null
               return (
-                <div key={entry.id} className="flex items-center justify-between gap-3 bg-[#151b2a] border border-white/6 rounded-xl px-3.5 py-2.5">
+                <div key={entry.id} className="flex items-center justify-between gap-3 bg-[#0C0C10] border border-white/8 rounded-xl px-3.5 py-2.5">
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-white tabular-nums">
                       {entry.weightKg} kg
                       {delta !== null && (
-                        <span className={`ml-1.5 text-[10px] font-mono ${delta <= 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
+                        <span className={`ml-1.5 text-[10px] font-mono ${delta <= 0 ? 'text-[#A3E635]' : 'text-[#FF7A33]'}`}>
                           ({delta > 0 ? `+${delta}` : delta} kg)
                         </span>
                       )}
@@ -211,7 +211,7 @@ function MemberProfileInner({ member, gym, assignedPlan, onClose, onOpenWorkoutB
                     type="button"
                     onClick={() => removeLog(entry.id)}
                     aria-label="Delete progress entry"
-                    className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0"
+                    className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/15 transition shrink-0"
                   >
                     <Trash2 size={13} />
                   </button>

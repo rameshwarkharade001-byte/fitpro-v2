@@ -87,7 +87,7 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
           </label>
           <input
             id="member-name"
-            placeholder="e.g. Rohan Kale"
+            placeholder="Member full name"
             required
             value={form.full_name}
             onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
@@ -181,15 +181,15 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
               key={opt.value}
               type="button"
               onClick={() => setForm((f) => ({ ...f, fee_status: opt.value }))}
-              className={`py-2 rounded-xl border text-xs font-bold transition ${
+              className={`py-2 rounded-xl border font-athletic text-sm font-black tracking-wider transition ${
                 form.fee_status === opt.value
                   ? opt.value === 'paid'
-                    ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                    : 'bg-orange-500/20 border-orange-500/50 text-orange-300'
+                    ? 'bg-[#A3E635]/18 border-[#A3E635]/50 text-[#A3E635]'
+                    : 'bg-[#FF5500]/18 border-[#FF5500]/50 text-[#FF7A33]'
                   : 'bg-white/4 border-white/10 text-zinc-400 hover:text-white'
               }`}
             >
-              {opt.label}
+              {opt.label.toUpperCase()}
             </button>
           ))}
         </div>
@@ -199,16 +199,16 @@ function MemberFormInner({ initialMember, prefill, onClose, onSave }) {
         <button
           type="button"
           onClick={onClose}
-          className="py-2.5 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-sm font-semibold transition"
+          className="py-2.5 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-sm font-bold transition"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:opacity-60 text-[#090b10] text-sm font-bold transition shadow-lg shadow-orange-500/20"
+          className="py-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-60 text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
         >
-          {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Register Member'}
+          {saving ? 'SAVING…' : isEdit ? 'SAVE PASS' : 'ADMIT MEMBER'}
         </button>
       </div>
     </form>

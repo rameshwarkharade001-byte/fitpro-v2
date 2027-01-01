@@ -9,14 +9,17 @@ import {
   Trash2,
   Download,
   Scale,
-  Sparkles,
+  HeartPulse,
   IndianRupee,
   X,
+  Dumbbell,
+  Timer,
 } from 'lucide-react'
 import {
   exportToCSV,
   formatDate,
   formatINR,
+  formatPassCode,
   getBatchLabel,
   getMemberStatus,
 } from '../../lib/formatters'
@@ -25,9 +28,9 @@ import { StatusBadge, BatchBadge } from '../ui/Badge'
 import EmptyState from '../ui/EmptyState'
 
 const STATUS_TABS = [
-  { id: 'all', label: 'All' },
+  { id: 'all', label: 'All Passes' },
   { id: 'active', label: 'Active' },
-  { id: 'expiring', label: 'Expiring Soon' },
+  { id: 'expiring', label: 'Expiring / Due' },
   { id: 'expired', label: 'Expired' },
 ]
 
@@ -35,7 +38,7 @@ const BATCH_FILTERS = [
   { id: 'all', label: 'All Batches' },
   { id: 'morning', label: 'Morning' },
   { id: 'evening', label: 'Evening' },
-  { id: 'both', label: 'Both' },
+  { id: 'both', label: 'All-Day' },
 ]
 
 export default function Members({
@@ -43,6 +46,7 @@ export default function Members({
   members,
   todayAttendance,
   memberPlans,
+  initialStatusFilter = 'all',
   onAddMember,
   onEditMember,
   onDeleteMember,
@@ -55,7 +59,7 @@ export default function Members({
   showToast,
 }) {
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter)
   const [batchFilter, setBatchFilter] = useState('all')
 
   const presentIds = useMemo(() => new Set(todayAttendance.map((a) => a.member_id)), [todayAttendance])
@@ -106,7 +110,7 @@ export default function Members({
         { key: 'fee_amount', label: 'Fee (INR)' },
         { key: 'status', label: 'Status' },
         { key: 'expiry_date', label: 'Expiry Date' },
-        { key: 'present_today', label: 'Present Today' },
+        { key: 'present_today', label: 'Checked In Today' },
       ],
       filtered.map(({ member, status }) => ({
         full_name: member.full_name,
@@ -119,17 +123,19 @@ export default function Members({
         present_today: presentIds.has(member.id) ? 'Yes' : 'No',
       }))
     )
-    showToast?.(`Exported ${filtered.length} members to CSV!`, 'success')
+    showToast?.(`Exported ${filtered.length} passes to CSV!`, 'success')
   }
 
   return (
-    <div className="space-y-4 animate-fade-up">
-      {/* Header Row */}
+    <div className="space-y-4 animate-tab-in">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Smart Members</h2>
-          <p className="text-xs text-zinc-400">
-            {members.length} total • {presentIds.size} checked in today
+          <h2 className="font-athletic text-3xl sm:text-4xl font-black text-white leading-none tracking-[0.04em]">
+            Member ID Passes
+          </h2>
+          <p className="text-xs font-mono text-zinc-400 mt-1">
+            {members.length} REGISTERED • <span className="text-[#A3E635]">{presentIds.size} ON FLOOR TODAY</span>
           </p>
         </div>
 
@@ -137,30 +143,30 @@ export default function Members({
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 text-xs font-semibold transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#141419] hover:bg-[#1E1E26] border border-white/10 text-zinc-200 text-xs font-bold transition"
           >
-            <Download size={14} /> Export CSV
+            <Download size={14} /> CSV
           </button>
           <button
             type="button"
             onClick={onAddMember}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
           >
-            <UserPlus size={15} /> Add Member
+            <UserPlus size={16} strokeWidth={2.6} /> New Admission
           </button>
         </div>
       </div>
 
-      {/* Search & Filters Card */}
-      <div className="glass-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+      {/* Search & Filter Bar */}
+      <div className="gym-card rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="relative">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Instant search by member name or phone number..."
-            className="w-full input-dark input-dark-cyan rounded-xl pl-10 pr-9 py-2.5 text-sm"
+            placeholder="Search athlete by name or phone..."
+            className="w-full input-dark rounded-xl pl-10 pr-9 py-2.5 text-sm"
           />
           {search && (
             <button
@@ -174,7 +180,6 @@ export default function Members({
           )}
         </div>
 
-        {/* Status Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {STATUS_TABS.map((t) => {
             const active = statusFilter === t.id
@@ -183,14 +188,14 @@ export default function Members({
                 key={t.id}
                 type="button"
                 onClick={() => setStatusFilter(t.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-athletic text-sm font-bold tracking-wider border transition ${
                   active
-                    ? 'bg-orange-500/18 border-orange-500/50 text-orange-300'
-                    : 'bg-white/[0.03] border-white/8 text-zinc-400 hover:text-white'
+                    ? 'bg-[#FF5500] border-[#FF5500] text-[#0A0A0C]'
+                    : 'bg-[#0B0B0F] border-white/10 text-zinc-400 hover:text-white'
                 }`}
               >
                 {t.label}
-                <span className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono tabular-nums ${active ? 'bg-orange-500/25 text-white' : 'bg-white/6 text-zinc-400'}`}>
+                <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${active ? 'bg-black/25 text-[#0A0A0C]' : 'bg-white/8 text-zinc-400'}`}>
                   {counts[t.id]}
                 </span>
               </button>
@@ -198,7 +203,6 @@ export default function Members({
           })}
         </div>
 
-        {/* Batch Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {BATCH_FILTERS.map((b) => {
             const active = batchFilter === b.id
@@ -207,10 +211,10 @@ export default function Members({
                 key={b.id}
                 type="button"
                 onClick={() => setBatchFilter(b.id)}
-                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono uppercase font-bold border transition ${
                   active
-                    ? 'bg-cyan-500/18 border-cyan-500/45 text-cyan-300'
-                    : 'bg-transparent border-white/8 text-zinc-400 hover:text-white'
+                    ? 'bg-[#A3E635]/15 border-[#A3E635]/50 text-[#A3E635]'
+                    : 'bg-transparent border-white/8 text-zinc-500 hover:text-white'
                 }`}
               >
                 {b.label}
@@ -220,20 +224,24 @@ export default function Members({
         </div>
       </div>
 
-      {/* Member Cards */}
+      {/* DIGITAL GYM ID PASS CARDS */}
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<Search size={22} />}
-          title="No matching members found"
-          description={members.length === 0 ? 'Add your first member to unlock QR attendance and automated billing.' : 'Try adjusting your search or filter tabs.'}
+          icon={<Dumbbell size={22} />}
+          title={members.length === 0 ? 'No Members Added Yet' : 'No Matching Passes'}
+          description={
+            members.length === 0
+              ? 'Admit your first gym member to generate a Digital Gym ID Pass with live validity tracking.'
+              : 'Try clearing your search or switching status/batch filters.'
+          }
           action={
             members.length === 0 ? (
               <button
                 type="button"
                 onClick={onAddMember}
-                className="px-4 py-2 rounded-xl bg-orange-500 text-[#090b10] text-xs font-bold"
+                className="px-5 py-2.5 rounded-xl bg-[#FF5500] text-[#0A0A0C] font-athletic text-base font-black tracking-wider"
               >
-                + Add First Member
+                + REGISTER FIRST MEMBER
               </button>
             ) : (
               <button
@@ -243,7 +251,7 @@ export default function Members({
                   setStatusFilter('all')
                   setBatchFilter('all')
                 }}
-                className="px-4 py-2 rounded-xl bg-white/8 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-white/8 text-white text-xs font-bold"
               >
                 Reset Filters
               </button>
@@ -251,125 +259,160 @@ export default function Members({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {filtered.map(({ member, status }) => {
             const isPresent = presentIds.has(member.id)
             const hasPlan = Boolean(memberPlans?.[member.id])
             const latestLog = gym?.id ? getMemberProgress(gym.id, member.id)[0] : null
+            const serial = formatPassCode(member.id)
+
             return (
               <article
                 key={member.id}
-                className="glass-card rounded-2xl p-4 flex flex-col justify-between gap-3.5 hover:border-white/15 transition min-w-0"
+                className="gym-pass-card rounded-2xl overflow-hidden flex flex-col justify-between transition hover:border-white/20 min-w-0"
               >
-                <div className="flex items-start justify-between gap-3 min-w-0">
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold text-sm sm:text-base text-white truncate">{member.full_name}</h3>
-                      <StatusBadge {...status} />
+                {/* Top pass accent bar */}
+                <div className={`h-1.5 w-full ${status.key === 'expired' ? 'stripe-expired bg-red-500/40' : status.cardAccent}`} />
+
+                <div className="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
+                  {/* Card Top Identity Row */}
+                  <div className="flex items-start justify-between gap-2.5 min-w-0">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-500">
+                        <span className="text-zinc-400 font-semibold">{serial}</span>
+                        <span>•</span>
+                        <span>{member.plan_months || 1}M PLAN</span>
+                        {isPresent && (
+                          <span className="text-[#A3E635] font-bold">• ON FLOOR</span>
+                        )}
+                      </div>
+                      <h3 className="font-athletic text-2xl font-black text-white leading-none truncate tracking-wide">
+                        {member.full_name}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <StatusBadge {...status} />
+                        <BatchBadge batch={member.batch} />
+                        {latestLog?.bmi && (
+                          <span className="px-1.5 py-0.5 rounded bg-white/6 border border-white/10 text-zinc-200 text-[10px] font-mono font-semibold tabular-nums">
+                            BMI {latestLog.bmi}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400">
-                      <span className="font-mono">{member.phone}</span>
-                      <BatchBadge batch={member.batch} />
-                      {latestLog?.bmi && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-[10px] font-mono font-semibold tabular-nums">
-                          BMI {latestLog.bmi}
-                        </span>
-                      )}
-                      <span className="tabular-nums text-zinc-300 font-semibold">{formatINR(member.fee_amount)}</span>
-                      <span className="text-[11px]">Exp: {formatDate(member.expiry_date)} ({status.detail})</span>
+
+                    <div className="flex flex-col items-end gap-2 shrink-0">
+                      <p className="font-athletic text-xl font-black text-white tabular-nums leading-none">
+                        {formatINR(member.fee_amount)}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onEditMember(member)}
+                          title="Edit member"
+                          aria-label={`Edit ${member.full_name}`}
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/14 text-zinc-400 hover:text-white transition"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteMember(member)}
+                          title="Delete member"
+                          aria-label={`Delete ${member.full_name}`}
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-zinc-400 hover:text-red-400 transition"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Secondary utility icons */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  {/* Pass Validity Progress Bar */}
+                  <div className="space-y-1.5 bg-[#09090B] border border-white/6 rounded-xl p-2.5">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                      <span className={`font-bold flex items-center gap-1 ${status.daysTextClass}`}>
+                        <Timer size={12} /> {status.detail.toUpperCase()}
+                      </span>
+                      <span className="text-zinc-400">
+                        {member.phone} • EXP {formatDate(member.expiry_date)}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-[#1C1C22] rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${status.barClass}`}
+                        style={{ width: `${status.progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* 1-Tap Pass Actions */}
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => onEditMember(member)}
-                      title="Edit member"
-                      aria-label={`Edit ${member.full_name}`}
-                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/12 text-zinc-400 hover:text-white transition"
+                      disabled={isPresent}
+                      onClick={() => onMarkPresent(member.id)}
+                      className={`flex-1 min-w-[90px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl font-athletic text-sm font-black tracking-wider border transition ${
+                        isPresent
+                          ? 'bg-[#A3E635]/15 border-[#A3E635]/40 text-[#A3E635] cursor-default'
+                          : 'bg-[#A3E635] hover:bg-[#b8f04f] border-[#A3E635] text-[#0A0A0C]'
+                      }`}
                     >
-                      <Pencil size={14} />
+                      <CheckCircle2 size={14} strokeWidth={2.5} />
+                      {isPresent ? 'PRESENT' : 'CHECK-IN'}
                     </button>
+
                     <button
                       type="button"
-                      onClick={() => onDeleteMember(member)}
-                      title="Delete member"
-                      aria-label={`Delete ${member.full_name}`}
-                      className="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/18 text-zinc-400 hover:text-rose-400 transition"
+                      onClick={() => onCollectFee(member)}
+                      className="flex-1 min-w-[82px] inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-sm font-black tracking-wider transition"
                     >
-                      <Trash2 size={14} />
+                      <IndianRupee size={13} strokeWidth={2.8} /> PAY
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onSendReminder(member)}
+                      title="Send WhatsApp fee reminder"
+                      aria-label="WhatsApp"
+                      className="p-2 rounded-xl bg-[#A3E635]/12 hover:bg-[#A3E635]/24 border border-[#A3E635]/30 text-[#A3E635] transition"
+                    >
+                      <MessageCircle size={15} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onShowPass(member)}
+                      title="View & Download Digital QR ID"
+                      aria-label="QR Pass"
+                      className="p-2 rounded-xl bg-white/8 hover:bg-white/16 border border-white/12 text-white transition"
+                    >
+                      <QrCode size={15} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenProfile(member)}
+                      title="BMI & Body Progress"
+                      aria-label="BMI tracker"
+                      className="p-2 rounded-xl bg-white/5 hover:bg-white/12 border border-white/10 text-zinc-300 transition"
+                    >
+                      <Scale size={15} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenWorkoutBuilder(member)}
+                      title={hasPlan ? 'Edit assigned plan' : 'Assign workout & diet'}
+                      aria-label="Workout plan"
+                      className={`p-2 rounded-xl border transition ${
+                        hasPlan
+                          ? 'bg-[#FF5500]/18 border-[#FF5500]/45 text-[#FF7A33]'
+                          : 'bg-white/5 hover:bg-white/12 border-white/10 text-zinc-300'
+                      }`}
+                    >
+                      <HeartPulse size={15} />
                     </button>
                   </div>
-                </div>
-
-                {/* Action Bar (wraps cleanly on narrow phones!) */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/6">
-                  <button
-                    type="button"
-                    disabled={isPresent}
-                    onClick={() => onMarkPresent(member.id)}
-                    className={`flex-1 min-w-[92px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold border transition ${
-                      isPresent
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 cursor-default'
-                        : 'bg-white/6 hover:bg-white/12 border-white/10 text-white'
-                    }`}
-                  >
-                    <CheckCircle2 size={13} />
-                    {isPresent ? 'Present' : 'Check In'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onCollectFee(member)}
-                    className="flex-1 min-w-[82px] inline-flex items-center justify-center gap-1 py-2 px-2.5 rounded-xl bg-orange-500/18 hover:bg-orange-500/28 border border-orange-500/35 text-orange-300 text-xs font-bold transition"
-                  >
-                    <IndianRupee size={13} /> Pay
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onShowPass(member)}
-                    title="View & Download QR Pass"
-                    aria-label="QR Pass"
-                    className="p-2 rounded-xl bg-cyan-500/14 hover:bg-cyan-500/25 border border-cyan-500/25 text-cyan-300 transition"
-                  >
-                    <QrCode size={15} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onSendReminder(member)}
-                    title="Send WhatsApp fee reminder"
-                    aria-label="WhatsApp reminder"
-                    className="p-2 rounded-xl bg-emerald-500/14 hover:bg-emerald-500/25 border border-emerald-500/25 text-emerald-300 transition"
-                  >
-                    <MessageCircle size={15} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenProfile(member)}
-                    title="BMI & Body Progress Tracker"
-                    aria-label="BMI and progress"
-                    className="p-2 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 transition"
-                  >
-                    <Scale size={15} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenWorkoutBuilder(member)}
-                    title={hasPlan ? 'Edit assigned Workout & Diet plan' : 'Assign Workout & Diet plan'}
-                    aria-label="Workout and diet plan"
-                    className={`p-2 rounded-xl border transition ${
-                      hasPlan
-                        ? 'bg-orange-500/18 border-orange-500/35 text-orange-300'
-                        : 'bg-white/6 hover:bg-white/12 border-white/10 text-zinc-300'
-                    }`}
-                  >
-                    <Sparkles size={15} />
-                  </button>
                 </div>
               </article>
             )

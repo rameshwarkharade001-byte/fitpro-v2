@@ -65,8 +65,8 @@ function WorkoutDietInner({ member, gym, existingPlan, onSavePlan, onClose, show
               onClick={() => applyTemplate(tpl)}
               className={`text-left p-3 rounded-xl border transition ${
                 active
-                  ? 'bg-orange-500/15 border-orange-500/60 text-white'
-                  : 'bg-white/[0.03] border-white/8 text-zinc-300 hover:border-white/20'
+                  ? 'bg-[#FF5500]/16 border-[#FF5500] text-white'
+                  : 'bg-[#0C0C10] border-white/8 text-zinc-300 hover:border-white/20'
               }`}
             >
               <p className="text-xs font-bold leading-snug">{tpl.name}</p>
@@ -104,8 +104,8 @@ function WorkoutDietInner({ member, gym, existingPlan, onSavePlan, onClose, show
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
-          <Sparkles size={13} /> Weekly Workout Schedule
+        <label className="font-athletic text-sm font-black text-[#FF5500] tracking-wider flex items-center gap-1.5">
+          <Sparkles size={13} /> Weekly Workout Split
         </label>
         <textarea
           rows={5}
@@ -116,7 +116,7 @@ function WorkoutDietInner({ member, gym, existingPlan, onSavePlan, onClose, show
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-emerald-400">Daily Indian Diet Chart</label>
+        <label className="font-athletic text-sm font-black text-[#A3E635] tracking-wider">Daily Indian Diet Chart</label>
         <textarea
           rows={5}
           value={plan.diet}
@@ -129,14 +129,14 @@ function WorkoutDietInner({ member, gym, existingPlan, onSavePlan, onClose, show
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-xs font-semibold transition"
+          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-xs font-bold transition"
         >
           <Copy size={14} /> Copy Text
         </button>
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition"
+          className="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#A3E635]/18 hover:bg-[#A3E635]/28 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold transition"
         >
           <MessageCircle size={14} /> WhatsApp
         </button>
@@ -144,9 +144,9 @@ function WorkoutDietInner({ member, gym, existingPlan, onSavePlan, onClose, show
           <button
             type="button"
             onClick={handleSave}
-            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20"
+            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-sm font-black tracking-wider transition"
           >
-            <Save size={14} /> Save to Member
+            <Save size={14} /> SAVE PLAN
           </button>
         )}
       </div>

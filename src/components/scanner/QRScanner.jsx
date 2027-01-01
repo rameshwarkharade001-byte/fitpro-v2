@@ -14,8 +14,8 @@ import {
   MessageCircle,
   IndianRupee,
   Clock,
-  Sparkles,
   ScanLine,
+  Flame,
 } from 'lucide-react'
 import {
   formatDate,
@@ -25,13 +25,13 @@ import {
   playScanSound,
 } from '../../lib/formatters'
 import { BatchBadge, StatusBadge } from '../ui/Badge'
+import EmptyState from '../ui/EmptyState'
 
 const READER_ID = 'fitpro-qr-reader'
 
 export default function QRScanner({
   members,
   todayAttendance,
-  demoMode,
   onMarkPresent,
   onCollectFee,
   onSendReminder,
@@ -46,7 +46,7 @@ export default function QRScanner({
   const [facingMode, setFacingMode] = useState('environment')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [cameraError, setCameraError] = useState('')
-  const [scanResult, setScanResult] = useState(null) // { kind, member, status, message, time }
+  const [scanResult, setScanResult] = useState(null)
   const [manualQuery, setManualQuery] = useState('')
   const [recentScans, setRecentScans] = useState([])
 
@@ -62,9 +62,7 @@ export default function QRScanner({
     const inst = scannerRef.current
     if (inst) {
       try {
-        if (inst.isScanning) {
-          await inst.stop()
-        }
+        if (inst.isScanning) await inst.stop()
         await inst.clear()
       } catch {
         // Ignore teardown errors
@@ -99,7 +97,7 @@ export default function QRScanner({
       const result = {
         kind: 'unknown',
         title: 'UNKNOWN QR PASS',
-        message: `No member found matching ID "${code.slice(0, 24)}".`,
+        message: `No member matches pass code "${code.slice(0, 24)}".`,
         time: timeStr,
       }
       setScanResult(result)
@@ -115,8 +113,8 @@ export default function QRScanner({
         kind: 'expired',
         member,
         status,
-        title: 'EXPIRED MEMBERSHIP',
-        message: `Expired ${formatDate(member.expiry_date)} (${status.detail}). Collect ${formatINR(member.fee_amount)} to renew!`,
+        title: 'EXPIRED PASS • BLOCKED',
+        message: `Expired ${formatDate(member.expiry_date)} (${status.detail}). Collect ${formatINR(member.fee_amount)} to reactivate.`,
         time: timeStr,
       }
       setScanResult(result)
@@ -133,7 +131,7 @@ export default function QRScanner({
         member,
         status,
         title: 'ALREADY CHECKED IN',
-        message: `${member.full_name} is already marked present today.`,
+        message: `${member.full_name} is already on the floor today.`,
         time: timeStr,
       }
       setScanResult(result)
@@ -143,15 +141,14 @@ export default function QRScanner({
 
     if (checkRes?.status === 'error') {
       if (soundEnabled) playScanSound('error')
-      const result = {
+      setScanResult({
         kind: 'unknown',
         member,
         status,
         title: 'CHECK-IN FAILED',
-        message: checkRes.error || 'Could not sync attendance. Check connection.',
+        message: checkRes.error || 'Could not sync attendance to Supabase.',
         time: timeStr,
-      }
-      setScanResult(result)
+      })
       return
     }
 
@@ -161,8 +158,8 @@ export default function QRScanner({
         kind: 'expiring',
         member,
         status,
-        title: `${status.label.toUpperCase()} • CHECKED IN`,
-        message: `Valid till ${formatDate(member.expiry_date)}. Remind about renewal (${formatINR(member.fee_amount)}).`,
+        title: `${status.label} • CHECKED IN`,
+        message: `Valid till ${formatDate(member.expiry_date)}. Follow up for ${formatINR(member.fee_amount)} renewal.`,
         time: timeStr,
       }
       setScanResult(result)
@@ -191,28 +188,20 @@ export default function QRScanner({
       scannerRef.current = html5QrCode
       await html5QrCode.start(
         { facingMode: nextFacing },
-        {
-          fps: 12,
-          qrbox: { width: 220, height: 220 },
-          aspectRatio: 1.0,
-        },
-        (decodedText) => {
-          processDecodedId(decodedText)
-        },
-        () => {
-          // Ignore per-frame decode misses
-        }
+        { fps: 12, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+        (decodedText) => processDecodedId(decodedText),
+        () => {}
       )
       setFacingMode(nextFacing)
       setScanning(true)
     } catch (err) {
       const msg = err?.message || String(err)
       if (/notallowed|permission/i.test(msg)) {
-        setCameraError('Camera permission denied. Allow camera access in browser settings, or upload a QR image below.')
+        setCameraError('Camera permission denied. Allow camera access in browser settings or upload a QR pass image.')
       } else if (/notfound|no camera|requested device/i.test(msg)) {
-        setCameraError('No camera detected on this device. Use "Upload QR Image" or Quick Manual Check-In below.')
+        setCameraError('No camera detected on this device. Use "Scan Image" or Manual Check-In.')
       } else {
-        setCameraError(`Could not open camera (${msg}). Ensure HTTPS or localhost, or use Upload QR Image.`)
+        setCameraError(`Could not open camera (${msg}). Use HTTPS or Scan Image fallback.`)
       }
       setScanning(false)
     } finally {
@@ -222,11 +211,8 @@ export default function QRScanner({
 
   async function switchCamera() {
     const next = facingMode === 'environment' ? 'user' : 'environment'
-    if (scanning) {
-      await startCamera(next)
-    } else {
-      setFacingMode(next)
-    }
+    if (scanning) await startCamera(next)
+    else setFacingMode(next)
   }
 
   async function handleImageUpload(e) {
@@ -234,15 +220,14 @@ export default function QRScanner({
     if (!file) return
     setCameraError('')
     try {
-      const wasScanning = scanning
-      if (wasScanning) await stopCamera()
+      if (scanning) await stopCamera()
       const html5QrCode = new Html5Qrcode(READER_ID, { verbose: false })
       const decodedText = await html5QrCode.scanFile(file, false)
       await html5QrCode.clear()
       await processDecodedId(decodedText, { bypassCooldown: true })
     } catch {
       if (soundEnabled) playScanSound('error')
-      showToast?.('No valid QR code detected in that image.', 'error')
+      showToast?.('No valid QR code found in that image.', 'error')
     } finally {
       e.target.value = ''
     }
@@ -264,59 +249,58 @@ export default function QRScanner({
 
   const alertStyles = {
     active: {
-      box: 'bg-emerald-500/16 border-emerald-500/50 text-emerald-100',
-      icon: <CheckCircle2 size={28} className="text-emerald-400 shrink-0" />,
-      badge: 'text-emerald-300',
+      box: 'bg-[#A3E635]/15 border-[#A3E635]/55 text-white',
+      icon: <CheckCircle2 size={28} className="text-[#A3E635] shrink-0" />,
+      badge: 'text-[#A3E635]',
     },
     expiring: {
-      box: 'bg-amber-500/16 border-amber-500/50 text-amber-100',
-      icon: <AlertTriangle size={28} className="text-amber-300 shrink-0" />,
-      badge: 'text-amber-300',
+      box: 'bg-[#FF5500]/16 border-[#FF5500]/55 text-white',
+      icon: <AlertTriangle size={28} className="text-[#FF7A33] shrink-0" />,
+      badge: 'text-[#FF7A33]',
     },
     duplicate: {
-      box: 'bg-cyan-500/16 border-cyan-500/45 text-cyan-100',
-      icon: <Clock size={28} className="text-cyan-400 shrink-0" />,
-      badge: 'text-cyan-300',
+      box: 'bg-white/8 border-white/25 text-white',
+      icon: <Clock size={28} className="text-zinc-200 shrink-0" />,
+      badge: 'text-zinc-200',
     },
     expired: {
-      box: 'bg-rose-500/18 border-rose-500/55 text-rose-100',
-      icon: <XCircle size={28} className="text-rose-400 shrink-0" />,
-      badge: 'text-rose-300',
+      box: 'bg-red-500/18 border-red-500/60 text-white',
+      icon: <XCircle size={28} className="text-red-400 shrink-0" />,
+      badge: 'text-red-400',
     },
     unknown: {
-      box: 'bg-rose-500/15 border-rose-500/45 text-rose-100',
-      icon: <XCircle size={28} className="text-rose-400 shrink-0" />,
-      badge: 'text-rose-300',
+      box: 'bg-red-500/15 border-red-500/50 text-white',
+      icon: <XCircle size={28} className="text-red-400 shrink-0" />,
+      badge: 'text-red-400',
     },
   }
 
   return (
-    <div className="space-y-4 animate-fade-up">
-      {/* Header */}
+    <div className="space-y-4 animate-tab-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
-            <ScanLine size={22} className="text-cyan-400" /> Live QR Gate Scanner
+          <h2 className="font-athletic text-3xl sm:text-4xl font-black text-white flex items-center gap-2 leading-none tracking-[0.04em]">
+            <ScanLine size={26} className="text-[#FF5500]" /> QR Gate Check-In
           </h2>
-          <p className="text-xs text-zinc-400">
-            Instant camera check-in with ACTIVE / EXPIRED alerts • {presentIds.size}/{members.length} checked in today
+          <p className="text-xs font-mono text-zinc-400 mt-1">
+            <span className="text-[#A3E635] font-bold">{presentIds.size}</span> / {members.length} CHECKED IN TODAY
           </p>
         </div>
+
         <button
           type="button"
           onClick={() => setSoundEnabled((s) => !s)}
-          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition ${
             soundEnabled
-              ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-              : 'bg-white/5 border-white/10 text-zinc-400'
+              ? 'bg-[#A3E635]/12 border-[#A3E635]/35 text-[#A3E635]'
+              : 'bg-[#141419] border-white/10 text-zinc-400'
           }`}
         >
           {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          {soundEnabled ? 'Sound On' : 'Muted'}
+          {soundEnabled ? 'AUDIO ON' : 'MUTED'}
         </button>
       </div>
 
-      {/* Live Flash Status Alert */}
       {scanResult && (
         <div
           role="alert"
@@ -325,13 +309,15 @@ export default function QRScanner({
           <div className="flex items-start gap-3 min-w-0">
             {alertStyles[scanResult.kind].icon}
             <div className="min-w-0 space-y-0.5">
-              <p className={`text-xs font-mono font-extrabold tracking-[0.16em] ${alertStyles[scanResult.kind].badge}`}>
+              <p className={`text-xs font-mono font-extrabold tracking-[0.14em] ${alertStyles[scanResult.kind].badge}`}>
                 {scanResult.title} • {scanResult.time}
               </p>
               {scanResult.member && (
-                <p className="text-lg font-extrabold text-white truncate">{scanResult.member.full_name}</p>
+                <p className="font-athletic text-2xl font-black text-white leading-none truncate">
+                  {scanResult.member.full_name}
+                </p>
               )}
-              <p className="text-xs opacity-90">{scanResult.message}</p>
+              <p className="text-xs text-zinc-200">{scanResult.message}</p>
             </div>
           </div>
 
@@ -340,14 +326,14 @@ export default function QRScanner({
               <button
                 type="button"
                 onClick={() => onSendReminder(scanResult.member)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500 text-[#090b10] text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#A3E635] text-[#0A0A0C] text-xs font-black uppercase"
               >
                 <MessageCircle size={14} /> Remind
               </button>
               <button
                 type="button"
                 onClick={() => onCollectFee(scanResult.member)}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-orange-500 text-[#090b10] text-xs font-bold"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#FF5500] text-[#0A0A0C] text-xs font-black uppercase"
               >
                 <IndianRupee size={14} /> Renew
               </button>
@@ -358,139 +344,82 @@ export default function QRScanner({
 
       <div className="grid lg:grid-cols-12 gap-4">
         {/* Camera Frame */}
-        <section className="lg:col-span-6 glass-card rounded-3xl p-4 sm:p-5 space-y-4">
-          <div className="relative w-full aspect-square max-w-[340px] mx-auto rounded-2xl overflow-hidden bg-[#07090e] border border-white/10 flex items-center justify-center">
+        <section className="lg:col-span-6 gym-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div className="relative w-full aspect-square max-w-[340px] mx-auto rounded-2xl overflow-hidden bg-[#060608] border border-white/10 flex items-center justify-center">
             <div id={READER_ID} className={`w-full h-full ${scanning ? 'block' : 'hidden'}`} />
 
             {!scanning && (
               <div className="text-center p-6 space-y-3">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/12 border border-cyan-500/25 flex items-center justify-center text-cyan-400">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF5500]/14 border border-[#FF5500]/35 flex items-center justify-center text-[#FF5500]">
                   <Camera size={28} />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-white">Camera Ready</p>
-                  <p className="text-xs text-zinc-400">Tap Start Camera to scan member QR passes live.</p>
+                  <p className="font-athletic text-xl font-black text-white">Camera Ready</p>
+                  <p className="text-xs text-zinc-400">Tap Start Camera to scan any member QR ID pass.</p>
                 </div>
               </div>
             )}
 
             {scanning && (
-              <>
-                {/* Crisp reticle overlay */}
-                <div className="pointer-events-none absolute inset-10 border-2 border-cyan-400/50 rounded-2xl">
-                  <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-orange-400 rounded-tl-lg" />
-                  <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-orange-400 rounded-tr-lg" />
-                  <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-orange-400 rounded-bl-lg" />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-orange-400 rounded-br-lg" />
-                  <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-cyan-300 to-transparent shadow-[0_0_12px_#22d3ee] animate-scan-line" />
-                </div>
-              </>
+              <div className="pointer-events-none absolute inset-10 border-2 border-[#A3E635]/40 rounded-2xl">
+                <span className="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-[#FF5500] rounded-tl-lg" />
+                <span className="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-[#FF5500] rounded-tr-lg" />
+                <span className="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-[#FF5500] rounded-bl-lg" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-[#FF5500] rounded-br-lg" />
+                <div className="absolute left-2 right-2 h-0.5 bg-gradient-to-r from-transparent via-[#A3E635] to-transparent shadow-[0_0_12px_#A3E635] animate-scan-line" />
+              </div>
             )}
           </div>
 
           {cameraError && (
-            <div role="alert" className="p-3 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-200 text-xs leading-relaxed">
+            <div role="alert" className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-red-200 text-xs leading-relaxed">
               {cameraError}
             </div>
           )}
 
-          {/* Controls */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {!scanning ? (
               <button
                 type="button"
                 disabled={starting}
                 onClick={() => startCamera(facingMode)}
-                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:opacity-60 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20"
+                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-60 text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
               >
-                <Camera size={15} /> {starting ? 'Opening…' : 'Start Camera'}
+                <Camera size={16} /> {starting ? 'OPENING…' : 'START CAM'}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition"
+                className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-red-500 hover:bg-red-400 text-white font-athletic text-base font-black tracking-wider transition"
               >
-                <CameraOff size={15} /> Stop Camera
+                <CameraOff size={16} /> STOP CAM
               </button>
             )}
 
             <button
               type="button"
               onClick={switchCamera}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-xs font-semibold transition"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#16161C] hover:bg-[#202028] border border-white/10 text-zinc-200 text-xs font-bold transition"
             >
-              <SwitchCamera size={15} /> {facingMode === 'environment' ? 'Front Cam' : 'Rear Cam'}
+              <SwitchCamera size={15} /> {facingMode === 'environment' ? 'Front' : 'Rear'}
             </button>
 
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold transition"
+              className="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#A3E635]/14 hover:bg-[#A3E635]/24 border border-[#A3E635]/35 text-[#A3E635] text-xs font-bold transition"
             >
               <Upload size={15} /> Scan Image
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageUpload}
-            />
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
           </div>
-
-          {/* Demo Simulation Shortcuts */}
-          {demoMode && members.length > 0 && (
-            <div className="rounded-2xl bg-white/[0.025] border border-white/8 p-3 space-y-2">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                <Sparkles size={12} className="text-orange-400" /> Test Scanner Feedback (No Camera Needed)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {members.find((m) => getMemberStatus(m).key === 'active' && !presentIds.has(m.id)) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = members.find((m) => getMemberStatus(m).key === 'active' && !presentIds.has(m.id))
-                      if (target) processDecodedId(target.id, { bypassCooldown: true })
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold"
-                  >
-                    Simulate Active Pass
-                  </button>
-                )}
-                {members.find((m) => getMemberStatus(m).key === 'expiring') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = members.find((m) => getMemberStatus(m).key === 'expiring')
-                      if (target) processDecodedId(target.id, { bypassCooldown: true })
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold"
-                  >
-                    Simulate Expiring Pass
-                  </button>
-                )}
-                {members.find((m) => getMemberStatus(m).key === 'expired') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const target = members.find((m) => getMemberStatus(m).key === 'expired')
-                      if (target) processDecodedId(target.id, { bypassCooldown: true })
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold"
-                  >
-                    Simulate Expired Pass
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
         </section>
 
-        {/* Manual Check-In & Feed */}
+        {/* Manual Check-In & Today Feed */}
         <section className="lg:col-span-6 space-y-4">
-          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-orange-400">Quick Manual Check-In</h3>
+          <div className="gym-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <h3 className="font-athletic text-lg font-black text-[#FF5500] tracking-wide">Quick Manual Check-In</h3>
             <div className="relative">
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
               <input
@@ -503,16 +432,20 @@ export default function QRScanner({
             </div>
 
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-              {manualMatches.length === 0 ? (
-                <p className="text-xs text-zinc-500 py-4 text-center">
-                  {manualQuery ? 'No matching members.' : 'Everyone is already checked in today!'}
+              {members.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-5 text-center">
+                  No registered members yet — add an admission first.
+                </p>
+              ) : manualMatches.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-5 text-center">
+                  {manualQuery ? 'No matching members.' : 'All members are already checked in today!'}
                 </p>
               ) : (
                 manualMatches.map((m) => {
                   const st = getMemberStatus(m)
                   const present = presentIds.has(m.id)
                   return (
-                    <div key={m.id} className="flex items-center justify-between gap-2 bg-[#151b2a] border border-white/6 rounded-xl p-2.5">
+                    <div key={m.id} className="flex items-center justify-between gap-2 bg-[#0C0C10] border border-white/8 rounded-xl p-2.5">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-xs font-bold text-white truncate">{m.full_name}</p>
@@ -526,13 +459,13 @@ export default function QRScanner({
                       <button
                         type="button"
                         onClick={() => processDecodedId(m.id, { bypassCooldown: true })}
-                        className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        className={`shrink-0 px-3 py-2 rounded-xl font-athletic text-sm font-black tracking-wide transition ${
                           present
-                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-cyan-500 hover:bg-cyan-400 text-[#090b10]'
+                            ? 'bg-[#A3E635]/15 text-[#A3E635] border border-[#A3E635]/35'
+                            : 'bg-[#A3E635] hover:bg-[#b8f04f] text-[#0A0A0C]'
                         }`}
                       >
-                        {present ? 'Checked ✓' : 'Verify & In'}
+                        {present ? 'IN ✓' : 'VERIFY'}
                       </button>
                     </div>
                   )
@@ -541,17 +474,21 @@ export default function QRScanner({
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-cyan-400">
-              Today’s Attendance ({checkedInList.length})
+          <div className="gym-card rounded-2xl p-4 sm:p-5 space-y-3">
+            <h3 className="font-athletic text-lg font-black text-[#A3E635] tracking-wide flex items-center gap-1.5">
+              <Flame size={16} /> Today’s Check-Ins ({checkedInList.length})
             </h3>
             {checkedInList.length === 0 && recentScans.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-3">Scan your first member QR pass to start today’s live log.</p>
+              <EmptyState
+                icon={<ScanLine size={20} />}
+                title="No Members Checked In Today Yet"
+                description="Scan a QR pass or tap Verify above to start tracking today's floor attendance."
+              />
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {recentScans.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between gap-2 bg-white/[0.03] border border-white/6 rounded-xl px-3 py-2 text-xs">
-                    <span className="truncate font-semibold text-white">
+                  <div key={s.id} className="flex items-center justify-between gap-2 bg-[#0C0C10] border border-white/8 rounded-xl px-3 py-2 text-xs">
+                    <span className="truncate font-bold text-white">
                       {s.member ? s.member.full_name : 'Unknown QR'}
                     </span>
                     <span className={`text-[10px] font-mono font-bold shrink-0 ${alertStyles[s.kind].badge}`}>
@@ -562,10 +499,10 @@ export default function QRScanner({
                 {checkedInList
                   .filter(({ member }) => !recentScans.some((r) => r.member?.id === member.id))
                   .map(({ attendance, member }) => (
-                    <div key={attendance.id || member.id} className="flex items-center justify-between gap-2 bg-[#151b2a]/70 border border-white/5 rounded-xl px-3 py-2 text-xs">
-                      <span className="truncate font-medium text-zinc-200">{member.full_name}</span>
-                      <span className="text-[10px] font-mono text-emerald-400 shrink-0">
-                        {getBatchLabel(member.batch)} • Present ✓
+                    <div key={attendance.id || member.id} className="flex items-center justify-between gap-2 bg-[#0C0C10] border border-white/6 rounded-xl px-3 py-2 text-xs">
+                      <span className="truncate font-semibold text-zinc-200">{member.full_name}</span>
+                      <span className="text-[10px] font-mono text-[#A3E635] shrink-0">
+                        {getBatchLabel(member.batch).toUpperCase()} • IN ✓
                       </span>
                     </div>
                   ))}

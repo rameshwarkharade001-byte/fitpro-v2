@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react'
 import {
-  Users,
-  CheckCircle2,
-  IndianRupee,
-  Wallet,
-  MessageCircle,
+  Dumbbell,
+  Flame,
+  HeartPulse,
+  Trophy,
+  Timer,
   QrCode,
   UserPlus,
-  ReceiptText,
-  TrendingUp,
+  IndianRupee,
   AlertTriangle,
+  MessageCircle,
+  ReceiptText,
   ArrowUpRight,
-  Clock,
-  Sparkles,
+  Zap,
 } from 'lucide-react'
 import {
   formatINR,
@@ -37,6 +37,8 @@ export default function Dashboard({
   remindersSent,
   onNavigate,
   onOpenAddMember,
+  onOpenQuickCollect,
+  onOpenPendingDues,
   onCollectFee,
   onSendReminder,
   onOpenReceipt,
@@ -63,41 +65,31 @@ export default function Dashboard({
 
   const attendancePct = members.length > 0 ? Math.round((presentIds.size / members.length) * 100) : 0
 
-  // Monthly Revenue vs Expense series (aggregates actual records across last 6 active months)
+  // 100% real monthly series derived strictly from Supabase rows
   const monthlySeries = useMemo(() => {
     const map = new Map()
-    for (let i = 4; i >= 0; i--) {
-      const d = new Date(todayRef)
-      d.setDate(1)
-      d.setMonth(d.getMonth() - i)
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-      map.set(k, { key: k, label: monthLabel(k), income: 0, expense: 0 })
-    }
-
     payments.forEach((p) => {
       const k = monthKey(getPaymentDateValue(p))
       if (!k) return
       if (!map.has(k)) map.set(k, { key: k, label: monthLabel(k), income: 0, expense: 0 })
       map.get(k).income += Number(p.amount || 0)
     })
-
     expenses.forEach((e) => {
       const k = monthKey(e.expense_date || e.created_at)
       if (!k) return
       if (!map.has(k)) map.set(k, { key: k, label: monthLabel(k), income: 0, expense: 0 })
       map.get(k).expense += Number(e.amount || 0)
     })
-
     return Array.from(map.values())
       .sort((a, b) => a.key.localeCompare(b.key))
       .slice(-6)
-  }, [payments, expenses, todayRef])
+  }, [payments, expenses])
 
   const batchSeries = useMemo(() => {
     const buckets = {
-      morning: { name: 'Morning', total: 0, present: 0, color: '#22d3ee' },
-      evening: { name: 'Evening', total: 0, present: 0, color: '#fb923c' },
-      both: { name: 'Both', total: 0, present: 0, color: '#34d399' },
+      morning: { name: 'Morning', total: 0, present: 0, color: '#A3E635' },
+      evening: { name: 'Evening', total: 0, present: 0, color: '#FF5500' },
+      both: { name: 'All-Day', total: 0, present: 0, color: '#FACC15' },
     }
     members.forEach((m) => {
       const key = buckets[m.batch] ? m.batch : 'both'
@@ -117,160 +109,229 @@ export default function Dashboard({
   const potentialRecovery = dueMembers.reduce((sum, item) => sum + Number(item.member.fee_amount || 0), 0)
 
   return (
-    <div className="space-y-5 animate-fade-up">
-      {/* Greeting & Quick Action Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="space-y-5 animate-tab-in">
+      {/* Live Floor Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-zinc-400">
-            Command Center • {todayRef.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}
+          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#A3E635] flex items-center gap-1.5">
+            <HeartPulse size={13} /> LIVE FLOOR PULSE • {todayRef.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' }).toUpperCase()}
           </p>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-0.5">
-            {gym?.gym_name} Overview
+          <h2 className="font-athletic text-3xl sm:text-4xl font-black text-white leading-none mt-1 tracking-[0.04em]">
+            {gym?.gym_name} Command Deck
           </h2>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('scanner')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-xs font-bold transition whitespace-nowrap"
-          >
-            <QrCode size={15} /> Scan QR Gate
-          </button>
-          <button
-            type="button"
-            onClick={onOpenAddMember}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20 whitespace-nowrap"
-          >
-            <UserPlus size={15} /> Add Member
-          </button>
+        <div className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400">
+          <Timer size={14} className="text-[#FF5500]" />
+          <span>{enquiries.length} Open Walk-in Lead{enquiries.length === 1 ? '' : 's'}</span>
         </div>
       </div>
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="glass-card rounded-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between text-zinc-400">
-            <span className="text-xs font-medium">Total Members</span>
-            <Users size={16} className="text-cyan-400" />
+      {/* GYM FRONT-DESK ACTION BAR */}
+      <section aria-label="Front-desk quick actions" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('scanner')}
+          className="group bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] rounded-2xl p-3.5 sm:p-4 text-left flex items-center gap-3 shadow-xl shadow-[#FF5500]/20 transition active:scale-[0.98]"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#0A0A0C]/15 flex items-center justify-center shrink-0">
+            <QrCode size={22} strokeWidth={2.5} />
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">{members.length}</p>
-          <p className="text-[11px] text-zinc-400">
-            <span className="text-emerald-400 font-semibold">{activeCount} active</span> • {enquiries.length} leads
+          <div className="min-w-0">
+            <p className="font-athletic text-base sm:text-lg font-black leading-none truncate">Scan QR Check-In</p>
+            <p className="text-[10px] font-bold opacity-80 mt-1 truncate">Launch gate camera</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAddMember}
+          className="gym-card gym-card-interactive rounded-2xl p-3.5 sm:p-4 text-left flex items-center gap-3 border-[#A3E635]/25 hover:border-[#A3E635]/60 active:scale-[0.98]"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#A3E635]/15 border border-[#A3E635]/35 text-[#A3E635] flex items-center justify-center shrink-0">
+            <UserPlus size={20} strokeWidth={2.4} />
+          </div>
+          <div className="min-w-0">
+            <p className="font-athletic text-base sm:text-lg font-black text-white leading-none truncate">+ New Admission</p>
+            <p className="text-[10px] text-zinc-400 mt-1 truncate">Create Gym ID pass</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenQuickCollect}
+          className="gym-card gym-card-interactive rounded-2xl p-3.5 sm:p-4 text-left flex items-center gap-3 active:scale-[0.98]"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#FF5500]/15 border border-[#FF5500]/35 text-[#FF7A33] flex items-center justify-center shrink-0">
+            <IndianRupee size={20} strokeWidth={2.4} />
+          </div>
+          <div className="min-w-0">
+            <p className="font-athletic text-base sm:text-lg font-black text-white leading-none truncate">Collect Fee</p>
+            <p className="text-[10px] text-zinc-400 mt-1 truncate">Auto-extend + receipt</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenPendingDues}
+          className="gym-card gym-card-interactive rounded-2xl p-3.5 sm:p-4 text-left flex items-center gap-3 active:scale-[0.98]"
+        >
+          <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+            dueMembers.length > 0
+              ? 'bg-red-500/15 border-red-500/40 text-red-400'
+              : 'bg-white/6 border-white/12 text-zinc-400'
+          }`}>
+            <AlertTriangle size={20} strokeWidth={2.4} />
+          </div>
+          <div className="min-w-0">
+            <p className="font-athletic text-base sm:text-lg font-black text-white leading-none truncate">
+              Pending Dues ({dueMembers.length})
+            </p>
+            <p className="text-[10px] text-zinc-400 mt-1 truncate tabular-nums">
+              {dueMembers.length > 0 ? `${formatINR(potentialRecovery, { compact: true })} due` : 'All cleared'}
+            </p>
+          </div>
+        </button>
+      </section>
+
+      {/* ATHLETIC KPI STRIP */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="gym-card rounded-2xl p-4 space-y-1.5 border-t-2 border-t-[#A3E635]">
+          <div className="flex items-center justify-between">
+            <span className="font-athletic text-xs font-bold tracking-[0.12em] text-zinc-400">Active Roster</span>
+            <Dumbbell size={16} className="text-[#A3E635]" />
+          </div>
+          <p className="font-athletic text-4xl font-black tabular-nums text-white leading-none">{members.length}</p>
+          <p className="text-[11px] font-mono text-zinc-400">
+            <span className="text-[#A3E635] font-bold">{activeCount}</span> valid passes
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between text-emerald-400">
-            <span className="text-xs font-medium">Present Today</span>
-            <CheckCircle2 size={16} />
+        <div className="gym-card rounded-2xl p-4 space-y-1.5 border-t-2 border-t-[#FF5500]">
+          <div className="flex items-center justify-between">
+            <span className="font-athletic text-xs font-bold tracking-[0.12em] text-zinc-400">Checked In Today</span>
+            <Flame size={16} className="text-[#FF5500]" />
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">{presentIds.size}</p>
-          <div className="space-y-1">
-            <div className="h-1.5 w-full bg-white/8 rounded-full overflow-hidden">
+          <p className="font-athletic text-4xl font-black tabular-nums text-white leading-none">{presentIds.size}</p>
+          <div className="space-y-1 pt-0.5">
+            <div className="h-1.5 w-full bg-[#1F1F26] rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-r from-[#FF5500] to-[#A3E635] rounded-full transition-all duration-500"
                 style={{ width: `${Math.min(100, attendancePct)}%` }}
               />
             </div>
-            <p className="text-[11px] text-zinc-400 tabular-nums">{attendancePct}% turnout rate</p>
+            <p className="text-[11px] font-mono text-zinc-400 tabular-nums">{attendancePct}% turnout</p>
           </div>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between text-orange-400">
-            <span className="text-xs font-medium">Due / Expiring</span>
-            <AlertTriangle size={16} />
+        <div className="gym-card rounded-2xl p-4 space-y-1.5 border-t-2 border-t-red-500">
+          <div className="flex items-center justify-between">
+            <span className="font-athletic text-xs font-bold tracking-[0.12em] text-zinc-400">Dues / Expired</span>
+            <Zap size={16} className="text-red-400" />
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold tabular-nums text-white">{dueMembers.length}</p>
-          <p className="text-[11px] text-zinc-400 tabular-nums">
-            <span className="text-orange-400 font-semibold">{formatINR(potentialRecovery, { compact: true })}</span> recoverable
+          <p className="font-athletic text-4xl font-black tabular-nums text-white leading-none">{dueMembers.length}</p>
+          <p className="text-[11px] font-mono text-zinc-400 tabular-nums">
+            <span className={dueMembers.length > 0 ? 'text-red-400 font-bold' : 'text-[#A3E635] font-bold'}>
+              {formatINR(potentialRecovery, { compact: true })}
+            </span> pending
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between text-cyan-400">
-            <span className="text-xs font-medium">Net Profit</span>
-            <Wallet size={16} />
+        <div className="gym-card rounded-2xl p-4 space-y-1.5 border-t-2 border-t-white/40">
+          <div className="flex items-center justify-between">
+            <span className="font-athletic text-xs font-bold tracking-[0.12em] text-zinc-400">Net Profit</span>
+            <Trophy size={16} className="text-[#A3E635]" />
           </div>
-          <p className={`text-2xl sm:text-3xl font-extrabold tabular-nums ${netProfit >= 0 ? 'text-white' : 'text-rose-400'}`}>
+          <p className={`font-athletic text-4xl font-black tabular-nums leading-none ${netProfit >= 0 ? 'text-white' : 'text-red-400'}`}>
             {formatINR(netProfit, { compact: Math.abs(netProfit) >= 100000 })}
           </p>
-          <p className="text-[11px] text-zinc-400 tabular-nums flex items-center gap-1">
-            <TrendingUp size={12} className={netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'} />
-            <span>{profitMargin}% margin</span>
+          <p className="text-[11px] font-mono text-zinc-400 tabular-nums">
+            {totalIncome > 0 ? `${profitMargin}% margin` : 'No collections yet'}
           </p>
         </div>
       </div>
 
-      {/* Analytics Charts Row */}
+      {/* Charts Row */}
       <div className="grid lg:grid-cols-12 gap-4">
-        <section className="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
+        <section className="lg:col-span-8 gym-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-white">Revenue vs. Expenses</h3>
-              <p className="text-[11px] text-zinc-400">
-                Total Collected <span className="text-cyan-400 font-semibold tabular-nums">{formatINR(totalIncome)}</span> vs Spend{' '}
-                <span className="text-orange-400 font-semibold tabular-nums">{formatINR(totalExpense)}</span>
+              <h3 className="font-athletic text-lg font-black text-white tracking-wide">Revenue vs. Expenses</h3>
+              <p className="text-[11px] font-mono text-zinc-400">
+                IN <span className="text-[#A3E635] font-bold tabular-nums">{formatINR(totalIncome)}</span> • OUT{' '}
+                <span className="text-[#FF5500] font-bold tabular-nums">{formatINR(totalExpense)}</span>
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-zinc-400">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-cyan-400" /> Revenue</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-400" /> Expenses</span>
+            <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#A3E635]" /> IN</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#FF5500]" /> OUT</span>
             </div>
           </div>
           <RevenueExpenseChart data={monthlySeries} />
         </section>
 
-        <section className="lg:col-span-4 glass-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
+        <section className="lg:col-span-4 gym-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-white">Batch Attendance</h3>
-              <p className="text-[11px] text-zinc-400">Total members vs checked in today</p>
+              <h3 className="font-athletic text-lg font-black text-white tracking-wide">Batch Heat</h3>
+              <p className="text-[11px] font-mono text-zinc-400">Registered vs checked in today</p>
             </div>
-            <Clock size={16} className="text-zinc-500" />
+            <Flame size={16} className="text-[#FF5500]" />
           </div>
           <BatchAttendanceChart data={batchSeries} />
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            {batchSeries.map((b) => (
-              <div key={b.name} className="bg-white/[0.03] border border-white/6 rounded-xl p-2 text-center">
-                <p className="text-[10px] text-zinc-400">{b.name}</p>
-                <p className="text-xs font-bold text-white tabular-nums mt-0.5">
-                  {b.present}/{b.total}
-                </p>
-              </div>
-            ))}
-          </div>
+          {members.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              {batchSeries.map((b) => (
+                <div key={b.name} className="bg-[#0B0B0F] border border-white/8 rounded-xl p-2 text-center">
+                  <p className="text-[10px] font-mono uppercase text-zinc-400">{b.name}</p>
+                  <p className="font-athletic text-lg font-black text-white tabular-nums leading-tight mt-0.5">
+                    {b.present}/{b.total}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
-      {/* Actionable Lists Row */}
+      {/* Actionable Lists */}
       <div className="grid lg:grid-cols-12 gap-4">
-        {/* Pending & Expiring Dues */}
-        <section className="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 min-w-0">
+        <section className="lg:col-span-7 gym-card rounded-2xl p-4 sm:p-5 space-y-3.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-orange-400 flex items-center gap-1.5">
-                <IndianRupee size={14} /> Pending &amp; Expiring Fees
+              <h3 className="font-athletic text-lg font-black text-[#FF5500] tracking-wide flex items-center gap-1.5">
+                <AlertTriangle size={16} /> Due &amp; Expiring Passes
               </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
-                1-tap WhatsApp reminder with your UPI ID or collect payment to auto-extend.
-              </p>
+              <p className="text-[11px] text-zinc-400">Send 1-tap WhatsApp reminder or collect fee to auto-extend.</p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('members')}
-              className="text-[11px] font-semibold text-cyan-400 hover:underline flex items-center gap-0.5 shrink-0"
+              onClick={onOpenPendingDues}
+              className="text-[11px] font-mono font-bold text-[#A3E635] hover:underline flex items-center gap-0.5 shrink-0"
             >
-              Members <ArrowUpRight size={13} />
+              VIEW ALL <ArrowUpRight size={13} />
             </button>
           </div>
 
-          {dueMembers.length === 0 ? (
+          {members.length === 0 ? (
             <EmptyState
-              icon={<Sparkles size={20} className="text-emerald-400" />}
-              title="All fees are up to date!"
-              description="Zero expired or overdue members right now. Keep crushing it."
+              icon={<Dumbbell size={21} />}
+              title="No Members On The Floor Yet"
+              description="Register your first athlete admission to issue Digital Gym ID passes and track fees."
+              action={
+                <button
+                  type="button"
+                  onClick={onOpenAddMember}
+                  className="px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-sm font-black tracking-wider"
+                >
+                  + NEW ADMISSION
+                </button>
+              }
+            />
+          ) : dueMembers.length === 0 ? (
+            <EmptyState
+              icon={<Trophy size={21} className="text-[#A3E635]" />}
+              title="Zero Pending Dues"
+              description="Every single member pass is active and paid up. Strong work!"
             />
           ) : (
             <div className="space-y-2.5">
@@ -279,17 +340,19 @@ export default function Dashboard({
                 return (
                   <div
                     key={member.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151b2a]/85 border border-white/7 rounded-2xl p-3.5 hover:border-white/15 transition"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0C0C10] border border-white/8 rounded-2xl p-3.5"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-sm text-white truncate">{member.full_name}</p>
+                        <p className="font-athletic text-lg font-extrabold text-white truncate leading-none">
+                          {member.full_name}
+                        </p>
                         <StatusBadge {...status} />
                         <BatchBadge batch={member.batch} />
                       </div>
-                      <p className="text-xs text-zinc-400 tabular-nums">
-                        <span className="text-zinc-200 font-semibold">{formatINR(member.fee_amount)}</span> • {member.plan_months}m • Exp: {formatDate(member.expiry_date)}
-                        {reminded && <span className="text-emerald-400 ml-2">✓ Reminded today</span>}
+                      <p className="text-xs font-mono text-zinc-400 tabular-nums">
+                        <span className="text-white font-bold">{formatINR(member.fee_amount)}</span> • EXP {formatDate(member.expiry_date)}
+                        {reminded && <span className="text-[#A3E635] ml-2">✓ SENT TODAY</span>}
                       </p>
                     </div>
 
@@ -297,16 +360,16 @@ export default function Dashboard({
                       <button
                         type="button"
                         onClick={() => onSendReminder(member)}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition"
+                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#A3E635]/14 hover:bg-[#A3E635]/24 border border-[#A3E635]/35 text-[#A3E635] text-xs font-bold transition"
                       >
                         <MessageCircle size={14} /> Remind
                       </button>
                       <button
                         type="button"
                         onClick={() => onCollectFee(member)}
-                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-md shadow-orange-500/20"
+                        className="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-sm font-black tracking-wide transition"
                       >
-                        Collect ₹
+                        COLLECT ₹
                       </button>
                     </div>
                   </div>
@@ -316,29 +379,28 @@ export default function Dashboard({
           )}
         </section>
 
-        {/* Recent Payments */}
-        <section className="lg:col-span-5 glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 min-w-0">
+        <section className="lg:col-span-5 gym-card rounded-2xl p-4 sm:p-5 space-y-3.5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-cyan-400 flex items-center gap-1.5">
-                <ReceiptText size={14} /> Recent Payments
+              <h3 className="font-athletic text-lg font-black text-[#A3E635] tracking-wide flex items-center gap-1.5">
+                <ReceiptText size={16} /> Live Collections
               </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">Tap any receipt to print or WhatsApp share.</p>
+              <p className="text-[11px] text-zinc-400">Tap any entry for printable receipt.</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('finance')}
-              className="text-[11px] font-semibold text-cyan-400 hover:underline flex items-center gap-0.5 shrink-0"
+              className="text-[11px] font-mono font-bold text-[#FF7A33] hover:underline flex items-center gap-0.5 shrink-0"
             >
-              Ledger <ArrowUpRight size={13} />
+              LEDGER <ArrowUpRight size={13} />
             </button>
           </div>
 
           {recentPayments.length === 0 ? (
             <EmptyState
               icon={<ReceiptText size={20} />}
-              title="No payments recorded yet"
-              description="Collect your first member fee to generate instant digital receipts."
+              title="No Collections Logged Yet"
+              description="Tap Collect Fee to log your first payment and auto-generate a digital receipt."
             />
           ) : (
             <div className="space-y-2">
@@ -350,19 +412,19 @@ export default function Dashboard({
                     key={p.id || idx}
                     type="button"
                     onClick={() => onOpenReceipt({ payment: p, member: mem, receiptNo: recNo })}
-                    className="w-full text-left flex items-center justify-between gap-3 bg-[#151b2a]/75 hover:bg-[#1a2236] border border-white/6 hover:border-white/15 rounded-xl p-3 transition"
+                    className="w-full text-left flex items-center justify-between gap-3 bg-[#0C0C10] hover:bg-[#16161D] border border-white/8 hover:border-[#A3E635]/40 rounded-xl p-3 transition"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">
-                        {mem?.full_name || 'Member Payment'}
-                      </p>
+                      <p className="text-xs font-bold text-white truncate">{mem?.full_name || 'Member Payment'}</p>
                       <p className="text-[10px] font-mono text-zinc-400 truncate">
                         #{recNo} • {formatDate(getPaymentDateValue(p))} • {p.months_added || 1}m
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-extrabold text-emerald-400 tabular-nums">{formatINR(p.amount)}</p>
-                      <p className="text-[10px] text-cyan-400 font-medium">Receipt →</p>
+                      <p className="font-athletic text-xl font-black text-[#A3E635] tabular-nums leading-none">
+                        {formatINR(p.amount)}
+                      </p>
+                      <p className="text-[10px] font-mono text-zinc-400 mt-0.5">RECEIPT →</p>
                     </div>
                   </button>
                 )

@@ -4,27 +4,26 @@ import {
   LogOut,
   Bell,
   RefreshCw,
-  LayoutDashboard,
+  Flame,
   Users,
   ScanLine,
   Wallet,
-  Sparkles,
+  HeartPulse,
   MessageCircle,
   CheckCircle2,
 } from 'lucide-react'
 import { formatINR, formatDate, getMemberStatus } from '../../lib/formatters'
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'members', label: 'Members', icon: Users },
+  { id: 'dashboard', label: 'Floor', icon: Flame },
+  { id: 'members', label: 'Passes', icon: Users },
   { id: 'scanner', label: 'QR Gate', icon: ScanLine },
-  { id: 'finance', label: 'Finance', icon: Wallet },
-  { id: 'tools', label: 'Tools', icon: Sparkles },
+  { id: 'finance', label: 'Cashflow', icon: Wallet },
+  { id: 'tools', label: 'Coach Hub', icon: HeartPulse },
 ]
 
 export default function AppHeader({
   gym,
-  demoMode,
   tab,
   setTab,
   dataLoading,
@@ -49,32 +48,28 @@ export default function AppHeader({
   }, [])
 
   return (
-    <header className="sticky top-0 z-30 bg-[#0b0e16]/88 backdrop-blur-xl border-b border-white/8 safe-pt no-print">
+    <header className="sticky top-0 z-30 bg-[#0A0A0C]/92 backdrop-blur-xl border-b border-white/8 safe-pt no-print">
       <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-        {/* Brand + Gym name */}
         <button
           type="button"
           onClick={() => setTab('dashboard')}
           className="flex items-center gap-2.5 min-w-0 text-left"
         >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center text-[#090b10] shadow-lg shadow-orange-500/20 shrink-0">
-            <Dumbbell size={18} strokeWidth={2.5} />
+          <div className="w-9 h-9 rounded-xl bg-[#FF5500] flex items-center justify-center text-[#0A0A0C] shadow-lg shadow-[#FF5500]/20 shrink-0">
+            <Dumbbell size={19} strokeWidth={2.7} />
           </div>
           <div className="min-w-0">
-            <h1 className="font-extrabold text-sm sm:text-base text-white leading-tight truncate">
-              {gym?.gym_name || 'FitPro Gym'}
+            <h1 className="font-athletic font-black text-lg sm:text-xl text-white leading-none truncate tracking-[0.06em]">
+              {gym?.gym_name || 'FITPRO GYM'}
             </h1>
-            <p className="text-[10px] sm:text-[11px] font-medium flex items-center gap-1.5 truncate">
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${demoMode ? 'bg-cyan-400 animate-pulse' : 'bg-emerald-400'}`} />
-              <span className={demoMode ? 'text-cyan-400' : 'text-emerald-400'}>
-                {demoMode ? 'Live Demo Mode' : 'Autopilot Cloud Active'}
-              </span>
+            <p className="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 mt-0.5 truncate text-[#A3E635]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#A3E635] shrink-0" />
+              Live Supabase Sync
             </p>
           </div>
         </button>
 
-        {/* Desktop navigation */}
-        <nav className="hidden md:flex items-center gap-1 bg-[#121724] border border-white/8 p-1 rounded-2xl">
+        <nav className="hidden md:flex items-center gap-1 bg-[#121217] border border-white/8 p-1 rounded-2xl">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon
             const active = tab === item.id
@@ -83,55 +78,53 @@ export default function AppHeader({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-athletic text-sm font-bold tracking-wider transition whitespace-nowrap ${
                   active
-                    ? 'bg-orange-500 text-[#090b10] shadow-md shadow-orange-500/20'
+                    ? 'bg-[#FF5500] text-[#0A0A0C] shadow-md shadow-[#FF5500]/25'
                     : 'text-zinc-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <Icon size={14} />
+                <Icon size={14} strokeWidth={2.4} />
                 {item.label}
               </button>
             )
           })}
         </nav>
 
-        {/* Right actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {!demoMode && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              title="Sync cloud data"
-              aria-label="Sync cloud data"
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition"
-            >
-              <RefreshCw size={15} className={dataLoading ? 'animate-spin text-cyan-400' : ''} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onRefresh}
+            title="Refresh live Supabase data"
+            aria-label="Refresh live Supabase data"
+            className="p-2 rounded-xl bg-[#141419] hover:bg-[#1E1E26] border border-white/10 text-zinc-300 hover:text-[#A3E635] transition"
+          >
+            <RefreshCw size={15} className={dataLoading ? 'animate-spin text-[#A3E635]' : ''} />
+          </button>
 
-          {/* Automated Expiry Alerts Bell */}
           <div className="relative" ref={bellRef}>
             <button
               type="button"
               onClick={() => setBellOpen((o) => !o)}
-              aria-label="Expiry alerts"
-              className="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white transition"
+              aria-label="Pending dues and expiry alerts"
+              className="relative p-2 rounded-xl bg-[#141419] hover:bg-[#1E1E26] border border-white/10 text-zinc-300 hover:text-white transition"
             >
               <Bell size={16} />
               {alertMembers.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0b0e16] tabular-nums">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-mono font-bold flex items-center justify-center ring-2 ring-[#0A0A0C] tabular-nums">
                   {alertMembers.length > 9 ? '9+' : alertMembers.length}
                 </span>
               )}
             </button>
 
             {bellOpen && (
-              <div className="fixed sm:absolute right-3 left-3 sm:left-auto sm:right-0 top-[70px] sm:top-full sm:mt-2 sm:w-80 bg-[#121724] border border-white/12 rounded-2xl shadow-2xl overflow-hidden z-50 animate-scale-in">
+              <div className="fixed sm:absolute right-3 left-3 sm:left-auto sm:right-0 top-[70px] sm:top-full sm:mt-2 sm:w-80 bg-[#121217] border border-white/14 rounded-2xl shadow-2xl overflow-hidden z-50 animate-scale-in">
                 <div className="px-4 py-3 border-b border-white/8 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-bold text-white">Expiry &amp; Fee Alerts</p>
-                    <p className="text-[10px] text-zinc-400">{alertMembers.length} member{alertMembers.length === 1 ? '' : 's'} need follow-up</p>
+                    <p className="font-athletic text-base font-extrabold text-white tracking-wide">Due &amp; Expiry Alerts</p>
+                    <p className="text-[10px] font-mono text-zinc-400">
+                      {alertMembers.length} ATHLETE{alertMembers.length === 1 ? '' : 'S'} NEED ACTION
+                    </p>
                   </div>
                   <button
                     type="button"
@@ -139,7 +132,7 @@ export default function AppHeader({
                       setBellOpen(false)
                       setTab('members')
                     }}
-                    className="text-[11px] font-semibold text-cyan-400 hover:underline"
+                    className="text-[11px] font-bold text-[#FF7A33] hover:underline"
                   >
                     View all
                   </button>
@@ -148,9 +141,9 @@ export default function AppHeader({
                 <div className="max-h-72 overflow-y-auto divide-y divide-white/6">
                   {alertMembers.length === 0 ? (
                     <div className="p-6 text-center space-y-1.5">
-                      <CheckCircle2 size={22} className="text-emerald-400 mx-auto" />
-                      <p className="text-xs font-semibold text-white">Zero pending dues!</p>
-                      <p className="text-[11px] text-zinc-400">Every member plan is active.</p>
+                      <CheckCircle2 size={22} className="text-[#A3E635] mx-auto" />
+                      <p className="font-athletic text-base font-bold text-white">All Clear!</p>
+                      <p className="text-[11px] text-zinc-400">No pending fees or expired passes.</p>
                     </div>
                   ) : (
                     alertMembers.slice(0, 8).map((m) => {
@@ -159,20 +152,23 @@ export default function AppHeader({
                       return (
                         <div key={m.id} className="p-3 hover:bg-white/[0.03] flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-white truncate">{m.full_name}</p>
+                            <p className="text-xs font-bold text-white truncate">{m.full_name}</p>
                             <p className="text-[10px] text-zinc-400 truncate">
-                              {formatINR(m.fee_amount)} • <span className={st.key === 'expired' ? 'text-rose-400' : 'text-amber-300'}>{st.label} ({formatDate(m.expiry_date)})</span>
+                              {formatINR(m.fee_amount)} •{' '}
+                              <span className={st.daysTextClass}>
+                                {st.label} ({formatDate(m.expiry_date)})
+                              </span>
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => onSendReminder(m)}
-                              title={reminded ? 'Reminder sent today (click to resend)' : 'Send WhatsApp fee reminder'}
+                              title={reminded ? 'Sent today — click to resend' : 'WhatsApp fee reminder'}
                               className={`p-1.5 rounded-lg border transition ${
                                 reminded
-                                  ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-300'
-                                  : 'bg-white/5 border-white/10 text-emerald-400 hover:bg-emerald-500/15'
+                                  ? 'bg-[#A3E635]/20 border-[#A3E635]/40 text-[#A3E635]'
+                                  : 'bg-white/5 border-white/10 text-[#A3E635] hover:bg-[#A3E635]/15'
                               }`}
                             >
                               <MessageCircle size={13} />
@@ -183,7 +179,7 @@ export default function AppHeader({
                                 setBellOpen(false)
                                 onCollectFee(m)
                               }}
-                              className="px-2 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-[#090b10] text-[10px] font-bold transition"
+                              className="px-2.5 py-1 rounded-lg bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] text-[10px] font-black uppercase transition"
                             >
                               Pay
                             </button>
@@ -202,7 +198,7 @@ export default function AppHeader({
             onClick={onSignOut}
             title="Sign Out"
             aria-label="Sign Out"
-            className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-zinc-400 hover:text-rose-400 transition"
+            className="p-2 rounded-xl bg-[#141419] hover:bg-red-500/15 border border-white/10 hover:border-red-500/35 text-zinc-400 hover:text-red-400 transition"
           >
             <LogOut size={16} />
           </button>

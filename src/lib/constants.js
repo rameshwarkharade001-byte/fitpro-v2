@@ -1,78 +1,71 @@
-export const SANDBOX_PRESETS = [
+export const ENGINE_SPECS = [
   {
     id: 'pay',
-    label: 'Record ₹1,500 Payment',
-    emoji: '⚡',
+    label: 'Auto-Extend Fee Trigger',
     tag: 'POSTGRES TRIGGER',
-    status: 'AUTO-EXTENDED',
-    tone: 'emerald',
-    latency: '0.008ms',
+    status: 'AUTOMATIC',
+    tone: 'lime',
     sql: `INSERT INTO payments (gym_id, member_id, amount, months_added)
-VALUES ('g_royal', 'm_rahul', 1500, 1);`,
-    title: 'Membership Validity Extended Automatically',
+VALUES (<your_gym_id>, <member_id>, <amount>, <plan_months>);`,
+    title: 'Instant Membership Validity Extension',
     details: [
-      'Event: INSERT into payments (₹1,500 • 1 Month)',
-      'Trigger: auto_extend_membership() fired in 0.008ms',
-      'Action: expiry_date updated → +30 Days | fee_status → paid',
-      'Bonus: Digital receipt + WhatsApp share card generated instantly'
+      'Every fee logged writes straight into Supabase payments table',
+      'Database trigger extends expiry_date automatically by plan months',
+      'Member fee_status flips to paid in the same atomic transaction',
+      'Generates a printable PDF receipt + 1-tap WhatsApp share card'
     ]
   },
   {
     id: 'wa',
-    label: '2-Day Expiry Reminder',
-    emoji: '💬',
-    tag: 'WHATSAPP AUTOMATION',
-    status: 'SCHEDULED',
-    tone: 'orange',
-    latency: '0.012s',
+    label: 'Expiry Reminder Flow',
+    tag: 'WHATSAPP READY',
+    status: 'ONE-TAP',
+    tone: 'volt',
     sql: `SELECT full_name, phone, fee_amount, expiry_date
 FROM members
-WHERE expiry_date = CURRENT_DATE + INTERVAL '2 days';`,
-    title: 'Automated WhatsApp Fee Alert Triggered',
+WHERE gym_id = <your_gym_id>
+  AND expiry_date <= CURRENT_DATE + INTERVAL '5 days';`,
+    title: 'Zero-Leakage Fee Follow-Up',
     details: [
-      'Target: Sanket Patil (+91 98500XXXXX)',
-      'Rule: expiry_date <= CURRENT_DATE + 2 DAYS',
-      'Payload: Pre-filled fee reminder with Gym UPI ID deep link',
-      'Duplicate Guard: last_reminder_sent locked locally for today'
+      'Flags upcoming expiries and overdue athletes in the top bell badge',
+      'Pre-fills member name, due amount, expiry date & your Gym UPI ID',
+      'Tracks reminders sent today on-device to prevent duplicate pings',
+      'Zero paid SMS credits or external WhatsApp BSP required'
     ]
   },
   {
     id: 'qr',
-    label: 'Scan Member QR Pass',
-    emoji: '📷',
+    label: 'Camera QR Gate Scan',
     tag: 'ZERO HARDWARE',
-    status: 'CHECKED IN',
-    tone: 'cyan',
-    latency: '0.019s',
+    status: 'INSTANT',
+    tone: 'lime',
     sql: `INSERT INTO attendance (gym_id, member_id)
-VALUES ('g_royal', 'm_rahul')
-ON CONFLICT (gym_id, member_id, check_in_date) DO NOTHING;`,
-    title: 'Instant Mobile Camera QR Verified',
+VALUES (<your_gym_id>, <scanned_member_id>)
+ON CONFLICT DO NOTHING;`,
+    title: 'Phone Camera Attendance Verification',
     details: [
-      'Member: Rahul Deshmukh (Morning Batch • Active)',
-      'Hardware Used: Owner Smartphone Camera (₹0 Biometric Cost)',
-      'Feedback: Audio chime + Haptic pulse + Green overlay banner',
-      'Guard: Duplicate same-day check-in prevented (SQL 23505 safe)'
+      'Scans any member digital ID pass using your phone rear/front camera',
+      'Flashes ACTIVE (Lime), EXPIRING (Orange), or EXPIRED (Red) instantly',
+      'Plays audio feedback chimes + haptic pulse for busy reception desks',
+      'Guards duplicate same-day check-ins cleanly via SQL unique constraint'
     ]
   },
   {
     id: 'rls',
-    label: 'Multi-Tenant RLS Audit',
-    emoji: '🔒',
-    tag: 'PRIVACY SHIELD',
-    status: '100% ISOLATED',
-    tone: 'emerald',
-    latency: '0.004ms',
+    label: 'Tenant Isolation (RLS)',
+    tag: 'ROW LEVEL SECURITY',
+    status: 'LOCKED',
+    tone: 'lime',
     sql: `CREATE POLICY "Owner isolation" ON members
 USING (gym_id IN (
   SELECT id FROM gyms WHERE owner_id = auth.uid()
 ));`,
-    title: 'Row Level Security Verified Across 6 Tables',
+    title: 'Strict Private Gym Data Across 6 Tables',
     details: [
-      'Tables: gyms, members, attendance, payments, expenses, enquiries',
-      'Cross-Gym Leak Test: 0 rows exposed (BLOCKED at Postgres level)',
-      'Client Key: Publishable anon key only — zero service secrets',
-      'Compliance: Private gym financials & phones strictly isolated'
+      'Protected tables: gyms, members, attendance, payments, expenses, enquiries',
+      'Enforced directly inside PostgreSQL via Supabase auth.uid()',
+      'Zero sample/mock records mixed into your production dashboard',
+      'Client only uses publishable key — never exposes service secrets'
     ]
   }
 ]
@@ -94,10 +87,10 @@ export const EXPENSE_SUGGESTIONS = [
   'Gym Rent',
   'Electricity Bill',
   'Trainer Salary',
-  'Equipment Maintenance',
-  'Cleaning & Housekeeping',
-  'Water / Dispenser',
-  'Marketing / Ads',
+  'Equipment Service',
+  'Housekeeping',
+  'Drinking Water',
+  'Local Ads',
   'Wi-Fi & Music',
 ]
 
@@ -146,7 +139,7 @@ Sun: Rest (Target 7,000 steps)`,
   },
   {
     id: 'beginner_recomp',
-    name: 'Beginner Foundation (First 60 Days)',
+    name: 'Beginner Foundation (60 Days)',
     goal: 'General Fitness & Recomp',
     dietType: 'Veg / Flexible',
     calories: '2,100 kcal',
@@ -172,29 +165,29 @@ export const WHATSAPP_TEMPLATES = [
   {
     id: 'fee_reminder',
     title: 'Fee Expiry Reminder',
-    badge: 'High Conversion',
+    badge: 'DUE ALERT',
     build: ({ name, gymName, fee, expiry, upiId }) =>
-      `Hello ${name} 👋,\n\nYour membership at *${gymName}* (${fee}) is due on *${expiry}*.\n\nPlease renew on time to keep your QR gate access active.${upiId ? `\n\n💳 Pay easily via UPI: *${upiId}*` : ''}\n\nSee you at the gym! 💪\n— Team ${gymName}`,
+      `Hello ${name} 👋,\n\nYour membership at *${gymName}* (${fee}) is due on *${expiry}*.\n\nPlease renew on time to keep your QR gate access active.${upiId ? `\n\n💳 Pay easily via UPI: *${upiId}*` : ''}\n\nSee you on the gym floor! 💪\n— Team ${gymName}`,
   },
   {
     id: 'welcome',
     title: 'Welcome New Member',
-    badge: 'Onboarding',
+    badge: 'ADMISSION',
     build: ({ name, gymName, expiry, batch }) =>
-      `Welcome to *${gymName}*, ${name}! 🎉🔥\n\nYour *${batch}* membership is now registered and valid till *${expiry}*.\n\nTip: Save your FitPro Digital QR Pass for 1-second check-ins at reception.\n\nLet's crush your fitness goals! 💪`,
+      `Welcome to *${gymName}*, ${name}! 🎉🔥\n\nYour *${batch}* membership is now active and valid till *${expiry}*.\n\nShow your FitPro Digital Gym ID QR Pass at reception for instant check-in.\n\nLet's get stronger! 💪`,
   },
   {
     id: 'comeback',
     title: 'Inactive Member Win-Back',
-    badge: 'Retention',
+    badge: 'RETENTION',
     build: ({ name, gymName }) =>
-      `Hi ${name} 👋, we missed you at *${gymName}* this week!\n\nConsistency beats intensity — even a 30-minute workout counts. Ready to get back on track tomorrow? Let us know your batch timing! 💪`,
+      `Hi ${name} 👋, we missed you at *${gymName}* this week!\n\nConsistency builds champions — even a 30-minute session keeps the streak alive. Ready to hit the floor tomorrow? 💪`,
   },
   {
     id: 'festival_offer',
-    title: 'Festival / Referral Offer',
-    badge: 'Growth',
+    title: 'Referral / Renewal Offer',
+    badge: 'GROWTH',
     build: ({ name, gymName }) =>
-      `Special Member Offer at *${gymName}*! 🎉\n\nHi ${name}, refer a friend this week and BOTH of you get *15 Days Extra* FREE on any 3-month+ renewal!\n\nReply here to lock the offer. Limited slots! 🔥`,
+      `Special Member Offer at *${gymName}*! 🔥\n\nHi ${name}, refer a training partner this week and both of you earn *15 Days Extra* on any 3-month+ plan!\n\nReply here to lock the slot. 💪`,
   },
 ]

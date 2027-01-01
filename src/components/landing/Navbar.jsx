@@ -1,44 +1,42 @@
 import { Dumbbell } from 'lucide-react'
 
-export default function Navbar({ onOpenAuth, onStartDemo }) {
+export default function Navbar({ onOpenAuth }) {
   return (
     <header className="sticky top-2 z-30 px-3 sm:px-6 mt-3">
-      <nav className="max-w-6xl mx-auto bg-[#0f1420]/88 backdrop-blur-xl border border-white/10 rounded-2xl px-3.5 sm:px-5 py-2.5 flex justify-between items-center gap-3 shadow-2xl shadow-black/50">
-        <a href="#top" className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center text-[#090b10] shadow-lg shadow-orange-500/25 shrink-0">
-            <Dumbbell size={18} strokeWidth={2.5} />
+      <nav className="max-w-6xl mx-auto bg-[#111115]/95 backdrop-blur-xl border border-white/10 rounded-2xl px-3 sm:px-5 py-2.5 flex justify-between items-center gap-2 sm:gap-3 shadow-2xl shadow-black/70">
+        <a href="#top" className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#FF5500] flex items-center justify-center text-[#0A0A0C] shadow-lg shadow-[#FF5500]/25 shrink-0">
+            <Dumbbell size={18} strokeWidth={2.7} />
           </div>
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-extrabold tracking-[0.12em] text-sm sm:text-base text-white">FITPRO</span>
-            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 rounded-full hidden sm:inline whitespace-nowrap">
-              v2 Autopilot
-            </span>
-          </div>
+          <span className="font-athletic font-black text-lg sm:text-2xl text-white tracking-[0.04em] sm:tracking-[0.08em] leading-none whitespace-nowrap">
+            FIT<span className="text-[#FF5500]">PRO</span>
+          </span>
+          <span className="text-[10px] font-mono font-bold text-[#A3E635] bg-[#A3E635]/10 border border-[#A3E635]/30 px-1.5 py-0.5 rounded hidden sm:inline whitespace-nowrap">
+            v2 LIVE
+          </span>
         </a>
 
-        <div className="hidden md:flex items-center gap-7 text-xs font-semibold text-zinc-400">
-          <a href="#features" className="hover:text-white transition">Features</a>
-          <a href="#sandbox" className="hover:text-white transition">Live Sandbox</a>
-          <a href="#metrics" className="hover:text-white transition">Benchmarks</a>
-          <button type="button" onClick={onStartDemo} className="hover:text-cyan-400 transition cursor-pointer">
-            Interactive Demo
-          </button>
+        <div className="hidden md:flex items-center gap-7 text-xs font-bold uppercase tracking-wider text-zinc-400">
+          <a href="#features" className="hover:text-[#FF5500] transition">Floor Tools</a>
+          <a href="#engine" className="hover:text-[#A3E635] transition">Autopilot Engine</a>
+          <a href="#benchmarks" className="hover:text-white transition">Architecture</a>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onOpenAuth('signin')}
-            className="text-xs font-semibold text-zinc-200 hover:text-white px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition whitespace-nowrap"
+            className="text-[11px] sm:text-xs font-bold text-zinc-200 hover:text-white px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-white/12 bg-white/5 hover:bg-white/10 transition whitespace-nowrap"
           >
             Sign In
           </button>
           <button
             type="button"
             onClick={() => onOpenAuth('signup')}
-            className="bg-orange-500 hover:bg-orange-400 text-[#090b10] font-bold text-xs px-3.5 py-2 rounded-xl shadow-lg shadow-orange-500/25 transition whitespace-nowrap"
+            className="bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-xs sm:text-sm font-black tracking-wider px-3 sm:px-4 py-1.5 rounded-xl shadow-lg shadow-[#FF5500]/25 transition whitespace-nowrap"
           >
-            Launch Gym
+            <span className="sm:hidden">Launch</span>
+            <span className="hidden sm:inline">Launch Gym</span>
           </button>
         </div>
       </nav>

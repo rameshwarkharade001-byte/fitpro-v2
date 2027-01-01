@@ -27,13 +27,13 @@ export default function Modal({ open, onClose, title, subtitle, maxWidth = 'max-
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-[#111622] border border-white/12 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-slide-up sm:animate-scale-in`}
+        className={`w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-[#111115] border border-white/12 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-slide-up sm:animate-scale-in`}
       >
         {(title || onClose) && (
           <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-white/8 shrink-0">
             <div className="min-w-0">
-              {title && <h2 className="text-base sm:text-lg font-bold text-white leading-snug">{title}</h2>}
-              {subtitle && <p className="text-xs text-zinc-400 mt-0.5 leading-snug">{subtitle}</p>}
+              {title && <h2 className="font-athletic text-xl sm:text-2xl font-black text-white leading-none tracking-wide">{title}</h2>}
+              {subtitle && <p className="text-xs text-zinc-400 mt-1 leading-snug">{subtitle}</p>}
             </div>
             <button
               type="button"

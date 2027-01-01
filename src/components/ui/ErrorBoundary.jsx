@@ -22,11 +22,11 @@ export default class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-4 my-6">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-400">
             <AlertTriangle size={22} />
           </div>
           <div className="space-y-1">
-            <h2 className="text-base font-bold text-white">Couldn’t load this view</h2>
+            <h2 className="font-athletic text-xl font-black text-white">Couldn’t Load This View</h2>
             <p className="text-xs text-zinc-400 max-w-sm mx-auto leading-relaxed">
               {this.state.message}
             </p>
@@ -35,7 +35,7 @@ export default class ErrorBoundary extends Component {
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, message: '' })}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] text-xs font-black uppercase transition"
             >
               <RotateCcw size={14} /> Try Again
             </button>

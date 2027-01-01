@@ -100,46 +100,48 @@ export default function GymTools({
   const slug = (gym?.gym_name || 'FitPro').replace(/\s+/g, '-')
 
   return (
-    <div className="space-y-4 animate-fade-up">
+    <div className="space-y-4 animate-tab-in">
       <div>
-        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
-          <Sparkles size={21} className="text-orange-400" /> Pro Tools &amp; Settings
+        <h2 className="font-athletic text-3xl sm:text-4xl font-black text-white flex items-center gap-2 leading-none tracking-[0.04em]">
+          <Sparkles size={24} className="text-[#FF5500]" /> Coach Hub &amp; Settings
         </h2>
-        <p className="text-xs text-zinc-400">
-          Indian Diet &amp; Workout Builder, WhatsApp Automation Hub, CSV Exports &amp; Receipt Branding
+        <p className="text-xs font-mono text-zinc-400 mt-1">
+          DIET &amp; WORKOUT BUILDER, WHATSAPP TEMPLATES, CSV EXPORTS &amp; BRANDING
         </p>
       </div>
 
       {/* Workout & Diet Plan Launcher */}
-      <section className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-orange-500/25">
+      <section className="gym-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#FF5500]/30">
         <div className="flex items-start gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center text-[#090b10] shrink-0 shadow-lg shadow-orange-500/20">
-            <Dumbbell size={20} strokeWidth={2.5} />
+          <div className="w-11 h-11 rounded-2xl bg-[#FF5500] flex items-center justify-center text-[#0A0A0C] shrink-0 shadow-lg shadow-[#FF5500]/20">
+            <Dumbbell size={21} strokeWidth={2.7} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-bold text-white">Indian Workout &amp; Diet Plan Builder</h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Pick Veg Muscle Gain, Desi Fat Loss, or Beginner Foundation — customize macros and send directly to a member on WhatsApp.
+            <h3 className="font-athletic text-xl font-black text-white tracking-wide leading-tight">
+              Indian Workout &amp; Diet Builder
+            </h3>
+            <p className="text-xs text-zinc-400 leading-relaxed mt-0.5">
+              Customize Veg Muscle Gain, Desi Fat Loss, or Beginner Foundation plans and share directly over WhatsApp.
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onOpenWorkoutBuilder(activeMember)}
-          className="shrink-0 bg-orange-500 hover:bg-orange-400 text-[#090b10] font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-lg shadow-orange-500/20"
+          className="shrink-0 bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-base font-black tracking-wider px-5 py-2.5 rounded-xl transition shadow-lg shadow-[#FF5500]/20"
         >
-          Open Builder
+          OPEN BUILDER
         </button>
       </section>
 
       {/* WhatsApp Templates Hub */}
-      <section className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <section className="gym-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-400 flex items-center gap-1.5">
-              <MessageCircle size={14} /> WhatsApp Automation Templates
+            <h3 className="font-athletic text-lg font-black text-[#A3E635] flex items-center gap-1.5 tracking-wide">
+              <MessageCircle size={16} /> WhatsApp Automation Templates
             </h3>
-            <p className="text-[11px] text-zinc-400 mt-0.5">Choose a member to auto-fill Name, Expiry Date &amp; UPI ID.</p>
+            <p className="text-[11px] text-zinc-400 mt-0.5">Select a live member to auto-fill Name, Expiry Date &amp; UPI ID.</p>
           </div>
           {members.length > 0 && (
             <select
@@ -158,22 +160,22 @@ export default function GymTools({
 
         <div className="grid sm:grid-cols-2 gap-3">
           {WHATSAPP_TEMPLATES.map((tpl) => (
-            <div key={tpl.id} className="bg-[#151b2a]/85 border border-white/7 rounded-2xl p-4 space-y-3 flex flex-col justify-between">
+            <div key={tpl.id} className="bg-[#0C0C10] border border-white/8 rounded-2xl p-4 space-y-3 flex flex-col justify-between">
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-white">{tpl.title}</p>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/12 border border-cyan-500/25 text-cyan-300 whitespace-nowrap">
+                  <p className="font-athletic text-lg font-extrabold text-white tracking-wide">{tpl.title}</p>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#FF5500]/15 border border-[#FF5500]/35 text-[#FF7A33] whitespace-nowrap">
                     {tpl.badge}
                   </span>
                 </div>
                 <p className="text-[11px] text-zinc-400 line-clamp-3 whitespace-pre-line leading-relaxed">
                   {tpl.build({
-                    name: activeMember?.full_name || 'Rahul',
-                    gymName: gym?.gym_name || 'FitPro Gym',
-                    fee: activeMember ? formatINR(activeMember.fee_amount) : '₹1,200',
-                    expiry: activeMember ? formatDate(activeMember.expiry_date) : '15 Mar 2027',
-                    upiId: gym?.upi_id || 'yourgym@upi',
-                    batch: activeMember ? getBatchLabel(activeMember.batch) : 'Morning',
+                    name: activeMember?.full_name || 'Member',
+                    gymName: gym?.gym_name || 'Your Gym',
+                    fee: activeMember ? formatINR(activeMember.fee_amount) : 'plan fee',
+                    expiry: activeMember ? formatDate(activeMember.expiry_date) : 'expiry date',
+                    upiId: gym?.upi_id || '',
+                    batch: activeMember ? getBatchLabel(activeMember.batch) : 'selected',
                   })}
                 </p>
               </div>
@@ -181,16 +183,16 @@ export default function GymTools({
                 <button
                   type="button"
                   onClick={() => copyTemplate(tpl)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-zinc-200 text-xs font-bold transition"
                 >
                   <Copy size={13} /> Copy
                 </button>
                 <button
                   type="button"
                   onClick={() => sendTemplate(tpl)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#A3E635]/15 hover:bg-[#A3E635]/25 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold transition"
                 >
-                  <MessageCircle size={13} /> Send via WhatsApp
+                  <MessageCircle size={13} /> Send WhatsApp
                 </button>
               </div>
             </div>
@@ -199,9 +201,9 @@ export default function GymTools({
       </section>
 
       {/* CSV / Excel Export Center */}
-      <section className="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-cyan-400 flex items-center gap-1.5">
-          <FileSpreadsheet size={14} /> Excel-Ready CSV Export Center
+      <section className="gym-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 className="font-athletic text-lg font-black text-[#FF5500] flex items-center gap-1.5 tracking-wide">
+          <FileSpreadsheet size={16} /> Excel-Ready CSV Export Center
         </h3>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           <button
@@ -233,9 +235,9 @@ export default function GymTools({
             }}
             className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#151b2a] hover:bg-[#1a2235] border border-white/8 text-left transition"
           >
-            <Download size={16} className="text-orange-400" />
-            <span className="text-xs font-bold text-white">Members ({members.length})</span>
-            <span className="text-[10px] text-zinc-400">Status &amp; expiry</span>
+            <Download size={16} className="text-[#FF5500]" />
+            <span className="font-athletic text-base font-black text-white">Members ({members.length})</span>
+            <span className="text-[10px] font-mono text-zinc-400">Status &amp; expiry</span>
           </button>
 
           <button
@@ -261,11 +263,11 @@ export default function GymTools({
               )
               showToast?.('Payments CSV downloaded!', 'success')
             }}
-            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#151b2a] hover:bg-[#1a2235] border border-white/8 text-left transition"
+            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#0C0C10] hover:bg-[#16161C] border border-white/8 text-left transition"
           >
-            <Download size={16} className="text-emerald-400" />
-            <span className="text-xs font-bold text-white">Payments ({payments.length})</span>
-            <span className="text-[10px] text-zinc-400">Full fee ledger</span>
+            <Download size={16} className="text-[#A3E635]" />
+            <span className="font-athletic text-base font-black text-white">Payments ({payments.length})</span>
+            <span className="text-[10px] font-mono text-zinc-400">Full fee ledger</span>
           </button>
 
           <button
@@ -282,11 +284,11 @@ export default function GymTools({
               )
               showToast?.('Expenses CSV downloaded!', 'success')
             }}
-            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#151b2a] hover:bg-[#1a2235] border border-white/8 text-left transition"
+            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#0C0C10] hover:bg-[#16161C] border border-white/8 text-left transition"
           >
-            <Download size={16} className="text-rose-400" />
-            <span className="text-xs font-bold text-white">Expenses ({expenses.length})</span>
-            <span className="text-[10px] text-zinc-400">Bills &amp; rent</span>
+            <Download size={16} className="text-red-400" />
+            <span className="font-athletic text-base font-black text-white">Expenses ({expenses.length})</span>
+            <span className="text-[10px] font-mono text-zinc-400">Bills &amp; rent</span>
           </button>
 
           <button
@@ -304,19 +306,19 @@ export default function GymTools({
               )
               showToast?.('Enquiries CSV downloaded!', 'success')
             }}
-            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#151b2a] hover:bg-[#1a2235] border border-white/8 text-left transition"
+            className="flex flex-col items-start gap-1.5 p-3.5 rounded-2xl bg-[#0C0C10] hover:bg-[#16161C] border border-white/8 text-left transition"
           >
-            <Download size={16} className="text-cyan-400" />
-            <span className="text-xs font-bold text-white">Leads ({enquiries.length})</span>
-            <span className="text-[10px] text-zinc-400">Walk-in CRM</span>
+            <Download size={16} className="text-zinc-200" />
+            <span className="font-athletic text-base font-black text-white">Leads ({enquiries.length})</span>
+            <span className="text-[10px] font-mono text-zinc-400">Walk-in CRM</span>
           </button>
         </div>
       </section>
 
       {/* Gym Settings & Receipt Branding */}
-      <form onSubmit={saveSettings} className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-orange-400 flex items-center gap-1.5">
-          <Settings size={14} /> Gym Profile &amp; Digital Receipt Branding
+      <form onSubmit={saveSettings} className="gym-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <h3 className="font-athletic text-lg font-black text-[#FF5500] flex items-center gap-1.5 tracking-wide">
+          <Settings size={16} /> Gym Profile &amp; Digital Receipt Branding
         </h3>
 
         <div className="grid sm:grid-cols-2 gap-3">
@@ -332,7 +334,7 @@ export default function GymTools({
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-zinc-300">UPI ID (Reminders &amp; Receipts)</label>
             <input
-              placeholder="yourgym@okaxis"
+              placeholder="yourgym@bank"
               value={settings.upi_id}
               onChange={(e) => setSettings((s) => ({ ...s, upi_id: e.target.value }))}
               className="w-full input-dark rounded-xl px-3.5 py-2.5 text-sm"
@@ -341,7 +343,7 @@ export default function GymTools({
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-zinc-300">Gym Contact Phone <span className="text-zinc-500">(on receipt)</span></label>
             <input
-              placeholder="+91 98XXXXXXXX"
+              placeholder="+91 XXXXXXXXXX"
               value={settings.phone}
               onChange={(e) => setSettings((s) => ({ ...s, phone: e.target.value }))}
               className="w-full input-dark rounded-xl px-3.5 py-2.5 text-sm"
@@ -350,7 +352,7 @@ export default function GymTools({
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-zinc-300">GSTIN <span className="text-zinc-500">(optional, on receipt)</span></label>
             <input
-              placeholder="27ABCDE1234F1Z5"
+              placeholder="Optional GSTIN"
               value={settings.gstin}
               onChange={(e) => setSettings((s) => ({ ...s, gstin: e.target.value }))}
               className="w-full input-dark rounded-xl px-3.5 py-2.5 text-sm uppercase"
@@ -361,7 +363,7 @@ export default function GymTools({
         <div className="space-y-1">
           <label className="text-[11px] font-semibold text-zinc-300">Gym Address <span className="text-zinc-500">(optional, on receipt)</span></label>
           <input
-            placeholder="2nd Floor, MG Road, Pune"
+            placeholder="Street, area, city"
             value={settings.address}
             onChange={(e) => setSettings((s) => ({ ...s, address: e.target.value }))}
             className="w-full input-dark rounded-xl px-3.5 py-2.5 text-sm"
@@ -381,9 +383,9 @@ export default function GymTools({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-400 disabled:opacity-60 text-[#090b10] font-bold px-5 py-2.5 rounded-xl text-sm transition shadow-lg shadow-orange-500/20"
+          className="inline-flex items-center justify-center gap-2 bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-60 text-[#0A0A0C] font-athletic text-base font-black tracking-wider px-6 py-2.5 rounded-xl transition shadow-lg shadow-[#FF5500]/20"
         >
-          <Save size={15} /> {saving ? 'Saving…' : 'Save Gym Settings'}
+          <Save size={16} /> {saving ? 'SAVING…' : 'SAVE GYM SETTINGS'}
         </button>
       </form>
     </div>

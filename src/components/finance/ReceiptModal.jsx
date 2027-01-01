@@ -51,20 +51,20 @@ export default function ReceiptModal({ data, gym, extras, onClose, showToast }) 
       <div className="space-y-4">
         {/* Crisp Invoice Card */}
         <div className="rounded-2xl overflow-hidden bg-white text-[#0f172a] shadow-2xl border border-zinc-200">
-          <div className="bg-gradient-to-br from-[#090b10] to-[#171d2c] text-white p-4 flex items-start justify-between gap-2">
+          <div className="bg-[#0A0A0C] text-white p-4 flex items-start justify-between gap-2 border-b-2 border-[#FF5500]">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center text-[#090b10] shrink-0">
-                  <Dumbbell size={14} strokeWidth={2.5} />
+                <div className="w-7 h-7 rounded-lg bg-[#FF5500] flex items-center justify-center text-[#0A0A0C] shrink-0">
+                  <Dumbbell size={14} strokeWidth={2.7} />
                 </div>
-                <h3 className="font-extrabold text-sm truncate">{gym?.gym_name || 'FitPro Gym'}</h3>
+                <h3 className="font-athletic font-black text-base tracking-wide truncate">{gym?.gym_name || 'FITPRO GYM'}</h3>
               </div>
               <p className="text-[10px] text-zinc-400 mt-1 truncate">
                 {gym?.upi_id ? `UPI: ${gym.upi_id}` : 'Official Fee Receipt'}
                 {extras?.phone ? ` • ${extras.phone}` : ''}
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold shrink-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#A3E635]/20 border border-[#A3E635]/50 text-[#A3E635] text-[10px] font-mono font-bold shrink-0">
               <CheckCircle2 size={11} /> PAID
             </span>
           </div>
@@ -114,14 +114,14 @@ export default function ReceiptModal({ data, gym, extras, onClose, showToast }) 
           <button
             type="button"
             onClick={handlePrint}
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-[#090b10] text-xs font-bold transition shadow-lg shadow-orange-500/20"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
           >
             <Printer size={15} /> Print / PDF
           </button>
           <button
             type="button"
             onClick={handleWhatsApp}
-            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-500/35 text-emerald-300 text-xs font-bold transition"
+            className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#A3E635]/18 hover:bg-[#A3E635]/28 border border-[#A3E635]/40 text-[#A3E635] text-xs font-bold transition"
           >
             <MessageCircle size={15} /> WhatsApp
           </button>
