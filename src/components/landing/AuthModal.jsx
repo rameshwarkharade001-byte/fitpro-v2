@@ -273,6 +273,28 @@ function AuthFormInner({ initialMode, onClose, showToast }) {
           </button>
         )}
       </div>
+
+      <p className="text-[11px] text-zinc-500 text-center leading-relaxed pt-1 border-t border-white/8">
+        By continuing, you agree to our{' '}
+        <a
+          href="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-zinc-300 hover:text-white underline underline-offset-2"
+        >
+          Terms &amp; Disclaimer
+        </a>{' '}
+        and{' '}
+        <a
+          href="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-zinc-300 hover:text-white underline underline-offset-2"
+        >
+          Privacy Policy
+        </a>
+        .
+      </p>
     </div>
   )
 }

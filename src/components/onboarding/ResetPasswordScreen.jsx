@@ -123,6 +123,16 @@ export default function ResetPasswordScreen({ hasSession = true, onUpdatePasswor
             {saving ? 'UPDATING PASSWORD…' : 'UPDATE PASSWORD & CONTINUE'}
           </button>
         </form>
+
+        <p className="text-[11px] font-mono text-zinc-500 text-center pt-1 border-t border-white/8">
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">
+            Privacy Policy
+          </a>
+          {' • '}
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">
+            Terms &amp; Disclaimer
+          </a>
+        </p>
       </div>
     </div>
   )

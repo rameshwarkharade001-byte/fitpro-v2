@@ -388,6 +388,76 @@ export default function GymTools({
           <Save size={16} /> {saving ? 'SAVING…' : 'SAVE GYM SETTINGS'}
         </button>
       </form>
+
+      {/* Commercial Plan & Approval Status */}
+      {gym && (
+        <section className="gym-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-athletic text-lg font-black text-white tracking-wide">
+                Workspace Plan &amp; Capacity
+              </h3>
+              <p className="text-[11px] font-mono text-zinc-400">
+                Server-enforced in PostgreSQL • Status:{' '}
+                <span className="text-[#A3E635] font-bold uppercase">{gym.approval_status || 'approved'}</span>
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-lg bg-[#FF5500]/15 border border-[#FF5500]/40 text-[#FF7A33] font-mono text-xs font-bold uppercase">
+              {gym.plan_tier || 'free'} tier
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono">
+              <span className="text-zinc-400">MEMBER SLOTS USED</span>
+              <span className="text-white font-bold tabular-nums">
+                {members.length} / {Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : 5}
+              </span>
+            </div>
+            <div className="h-2 w-full bg-[#1C1C22] rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  members.length >= (Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : 5)
+                    ? 'bg-red-500'
+                    : 'bg-gradient-to-r from-[#FF5500] to-[#A3E635]'
+                }`}
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round((members.length / Math.max(1, Number(gym.member_limit) || 5)) * 100)
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono text-zinc-500">
+            <span>
+              {gym.subscription_ends_at
+                ? `Subscription valid till ${formatDate(gym.subscription_ends_at)}`
+                : 'Contact RK Tech Solutions to upgrade beyond 5 members.'}
+            </span>
+            <a
+              href={`mailto:rameshwarkharade001@gmail.com?subject=${encodeURIComponent(`FITPRO Plan Upgrade: ${gym.gym_name || ''}`)}`}
+              className="text-[#A3E635] hover:underline font-bold"
+            >
+              Request Upgrade →
+            </a>
+          </div>
+        </section>
+      )}
+
+      {/* Understated legal footer inside Settings only (keeps Dashboard clean) */}
+      <p className="text-center text-[11px] font-mono text-zinc-500 pt-2">
+        © 2027 Rameshwar Kharade / RK Tech Solutions •{' '}
+        <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">
+          Privacy Policy
+        </a>
+        {' • '}
+        <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">
+          Terms &amp; Disclaimer
+        </a>
+      </p>
     </div>
   )
 }

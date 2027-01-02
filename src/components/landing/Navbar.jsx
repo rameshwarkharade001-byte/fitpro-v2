@@ -1,6 +1,6 @@
 import { Dumbbell } from 'lucide-react'
 
-export default function Navbar({ onOpenAuth }) {
+export default function Navbar({ onOpenAuth, onOpenDemo }) {
   return (
     <header className="sticky top-2 z-30 px-3 sm:px-6 mt-3">
       <nav className="max-w-6xl mx-auto bg-[#111115]/95 backdrop-blur-xl border border-white/10 rounded-2xl px-3 sm:px-5 py-2.5 flex justify-between items-center gap-2 sm:gap-3 shadow-2xl shadow-black/70">
@@ -17,6 +17,15 @@ export default function Navbar({ onOpenAuth }) {
           <a href="#features" className="hover:text-[#FF5500] transition">Floor Tools</a>
           <a href="#engine" className="hover:text-[#A3E635] transition">Autopilot Engine</a>
           <a href="#benchmarks" className="hover:text-white transition">Architecture</a>
+          {onOpenDemo && (
+            <button
+              type="button"
+              onClick={onOpenDemo}
+              className="hover:text-[#A3E635] text-[#A3E635]/90 transition uppercase cursor-pointer"
+            >
+              Live Demo
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

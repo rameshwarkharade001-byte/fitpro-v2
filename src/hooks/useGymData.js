@@ -129,7 +129,17 @@ export function useGymData({ showToast }) {
       }
       if (data) {
         setGym(data)
-        await loadAllData(data.id)
+        const status = data.approval_status || 'approved'
+        if (status !== 'pending') {
+          await loadAllData(data.id)
+        } else {
+          setMembers([])
+          setTodayAttendance([])
+          setRecentAttendance([])
+          setPayments([])
+          setExpenses([])
+          setEnquiries([])
+        }
       } else {
         setGym(null)
       }
@@ -235,8 +245,13 @@ export function useGymData({ showToast }) {
       return { error: error.message }
     }
     setGym(data)
-    showToast(`${data.gym_name} is live!`, 'success')
-    await loadAllData(data.id)
+    const status = data.approval_status || 'approved'
+    if (status === 'pending') {
+      showToast(`${data.gym_name} submitted! Awaiting admin approval.`, 'info', 5500)
+    } else {
+      showToast(`${data.gym_name} is live!`, 'success')
+      await loadAllData(data.id)
+    }
     return { data }
   }, [loadAllData, session, showToast])
 
@@ -300,8 +315,14 @@ export function useGymData({ showToast }) {
       .select()
       .single()
     if (error) {
-      showToast(error.message, 'error')
-      return { error: error.message }
+      const msg =
+        /member limit/i.test(error.message || '') || error.hint === 'MEMBER_LIMIT_REACHED'
+          ? error.message
+          : /approval required/i.test(error.message || '') || error.hint === 'APPROVAL_REQUIRED'
+          ? 'Your workspace must be approved before adding members.'
+          : error.message
+      showToast(msg, 'error', 6000)
+      return { error: msg }
     }
     showToast(`${clean.full_name} registered!`, 'success')
     await loadAllData(gym.id, { silent: true })
@@ -644,11 +665,24 @@ export function useGymData({ showToast }) {
     showToast('Workout & Diet plan saved!', 'success')
   }, [gym, showToast])
 
+  const approvalStatus = gym ? (gym.approval_status || 'approved') : null
+  const planTier = gym?.plan_tier || 'free'
+  const memberLimit = Number.isFinite(Number(gym?.member_limit)) ? Number(gym.member_limit) : 5
+  const isApproved = approvalStatus === 'approved'
+  const refreshGym = useCallback(() => {
+    if (session?.user?.id) return fetchGym(session.user.id)
+    return null
+  }, [fetchGym, session])
+
   return {
     session,
     authReady,
     isPasswordRecovery,
     gym,
+    approvalStatus,
+    planTier,
+    memberLimit,
+    isApproved,
     gymLoading,
     dataLoading,
     members,
@@ -666,6 +700,7 @@ export function useGymData({ showToast }) {
     signOut,
     createGym,
     updateGymProfile,
+    refreshGym,
     refreshData: () => gym?.id && loadAllData(gym.id),
     addMember,
     updateMember,

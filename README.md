@@ -118,9 +118,9 @@ VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
 ```
 
-### 3. Run the Supabase Database Migration
+### 3. Run the Supabase Database Migrations
 1. Open **Supabase Dashboard → SQL Editor**.
-2. Paste and run [`supabase/migrations/20270101_fitpro_production.sql`](supabase/migrations/20270101_fitpro_production.sql) to set up `ON DELETE CASCADE` foreign keys, strict anti-IDOR RLS policies, fee constraints, the auto-extend trigger, Check-In/Out columns, Pause columns, and Payment Mode / Balance Due columns.
+2. Run [`supabase/migrations/20270101_fitpro_production.sql`](supabase/migrations/20270101_fitpro_production.sql) (if setting up fresh) and then run [`supabase/migrations/20270102_fitpro_security_and_commercial.sql`](supabase/migrations/20270102_fitpro_security_and_commercial.sql) to harden RLS policies, revoke `anon` table privileges, enable onboarding approval (`pending` → `approved` → `suspended`), and enforce server-side member quotas (default: `5` members on the `free` tier).
 3. Under **Supabase → Authentication → URL Configuration → Redirect URLs**, add:
    - `http://localhost:5173/reset-password`
    - `https://<your-deployed-domain>/reset-password`
@@ -138,15 +138,34 @@ npm run build    # Production Vite build (dist/)
 npm run preview  # Preview production bundle locally
 ```
 
-### 5. Optional Cloud Automation
+### 5. Routes & Safe Demo Preview
+- `/` — Marketing landing page & architecture specs
+- `/demo` — Isolated in-memory interactive preview for portfolio reviewers (zero database reads/writes)
+- `/pass#data=...` — Zero-PII read-only Digital Gym ID Pass viewer
+- `/reset-password` — Supabase `PASSWORD_RECOVERY` handler
+- `/privacy` — Privacy Policy (DPDP Act 2023 aligned)
+- `/terms` — Terms of Service & Disclaimer
+
+### 6. Optional Cloud Automation
 - **Keep Supabase Free-Tier Alive:** Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in **GitHub → Settings → Secrets and variables → Actions** to activate [`.github/workflows/keep-supabase-alive.yml`](.github/workflows/keep-supabase-alive.yml) (pings every 3 days + manual trigger support).
 - **Automated Daily WhatsApp Expiry Reminders:** Deploy `supabase/functions/expiry-reminders`, configure `CRON_SECRET`, `WHATSAPP_WEBHOOK_URL`, and `WHATSAPP_API_TOKEN`, enable `pg_cron` + `pg_net`, and uncomment the `cron.schedule(...)` block at the bottom of the SQL migration.
 
 ---
 
+## License & Legal
+
+Copyright (c) 2027 **Rameshwar Kharade** / **RK Tech Solutions**. **All rights reserved.**
+
+- [`LICENSE`](LICENSE) — Proprietary software terms (All Rights Reserved)
+- [`PRIVACY_POLICY.md`](PRIVACY_POLICY.md) — Privacy Policy
+- [`TERMS_AND_DISCLAIMER.md`](TERMS_AND_DISCLAIMER.md) — Terms of Service & Disclaimer
+- [`SECURITY.md`](SECURITY.md) — Security architecture & vulnerability disclosure
+
+---
+
 <div align="center">
 
-**FITPRO** — *Built for Indian Fitness Studios.*
+**FITPRO** — *Built for Indian Fitness Studios by RK Tech Solutions.*
 
 [![Launch FITPRO](https://img.shields.io/badge/Launch%20FITPRO-Live%20App-A3E635?style=flat-square&logo=vercel&logoColor=0A0A0C)](https://fitpro-v2.vercel.app)
 

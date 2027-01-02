@@ -38,17 +38,34 @@ Deno.serve(async (req) => {
   lead.setDate(lead.getDate() + 2)
   const leadStr = lead.toISOString().slice(0, 10)
 
-  const { data: members, error } = await supabase
+  let { data: members, error } = await supabase
     .from('members')
-    .select('id, gym_id, full_name, phone, fee_amount, expiry_date, last_reminder_sent, paused_at, gyms(gym_name, upi_id)')
+    .select('id, gym_id, full_name, phone, fee_amount, expiry_date, last_reminder_sent, paused_at, gyms(gym_name, upi_id, approval_status)')
     .lte('expiry_date', leadStr)
     .is('paused_at', null)
+
+  // Backwards-compatible fallback before 20270102 migration adds approval_status
+  if (error && (error.code === 'PGRST204' || error.code === '42703')) {
+    const retry = await supabase
+      .from('members')
+      .select('id, gym_id, full_name, phone, fee_amount, expiry_date, last_reminder_sent, paused_at, gyms(gym_name, upi_id)')
+      .lte('expiry_date', leadStr)
+      .is('paused_at', null)
+    members = retry.data as typeof members
+    error = retry.error
+  }
 
   if (error) {
     return new Response(JSON.stringify({ error: error.message }), { status: 500 })
   }
 
-  const eligible = (members || []).filter((m) => m.last_reminder_sent !== todayStr)
+  const eligible = (members || []).filter((m) => {
+    const gym = Array.isArray(m.gyms) ? m.gyms[0] : m.gyms
+    if (gym && 'approval_status' in gym && gym.approval_status && gym.approval_status !== 'approved') {
+      return false
+    }
+    return m.last_reminder_sent !== todayStr
+  })
 
   if (!webhookUrl) {
     return new Response(

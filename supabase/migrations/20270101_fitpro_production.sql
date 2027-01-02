@@ -204,13 +204,13 @@ CREATE POLICY attendance_select_own ON public.attendance FOR SELECT
 CREATE POLICY attendance_insert_own ON public.attendance FOR INSERT
   WITH CHECK (
     gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid())
-    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = member_id AND m.gym_id = gym_id)
+    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = attendance.member_id AND m.gym_id = attendance.gym_id)
   );
 CREATE POLICY attendance_update_own ON public.attendance FOR UPDATE
   USING (gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid()))
   WITH CHECK (
     gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid())
-    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = member_id AND m.gym_id = gym_id)
+    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = attendance.member_id AND m.gym_id = attendance.gym_id)
   );
 CREATE POLICY attendance_delete_own ON public.attendance FOR DELETE
   USING (gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid()));
@@ -221,13 +221,13 @@ CREATE POLICY payments_select_own ON public.payments FOR SELECT
 CREATE POLICY payments_insert_own ON public.payments FOR INSERT
   WITH CHECK (
     gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid())
-    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = member_id AND m.gym_id = gym_id)
+    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = payments.member_id AND m.gym_id = payments.gym_id)
   );
 CREATE POLICY payments_update_own ON public.payments FOR UPDATE
   USING (gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid()))
   WITH CHECK (
     gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid())
-    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = member_id AND m.gym_id = gym_id)
+    AND EXISTS (SELECT 1 FROM public.members m WHERE m.id = payments.member_id AND m.gym_id = payments.gym_id)
   );
 CREATE POLICY payments_delete_own ON public.payments FOR DELETE
   USING (gym_id IN (SELECT id FROM public.gyms WHERE owner_id = auth.uid()));

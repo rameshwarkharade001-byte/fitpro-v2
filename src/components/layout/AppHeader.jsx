@@ -26,6 +26,7 @@ export default function AppHeader({
   gym,
   tab,
   setTab,
+  isDemo = false,
   dataLoading,
   onRefresh,
   onSignOut,
@@ -64,7 +65,7 @@ export default function AppHeader({
             </h1>
             <p className="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 mt-0.5 truncate text-[#A3E635]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#A3E635] shrink-0" />
-              Live Supabase Sync
+              {isDemo ? 'In-Memory Demo' : 'Live Supabase Sync'}
             </p>
           </div>
         </button>

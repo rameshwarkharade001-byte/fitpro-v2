@@ -27,9 +27,10 @@ function getInitialForm(initialMember, prefill) {
   }
 }
 
-function MemberFormInner({ initialMember, prefill, pauseInfo, onToggleFreeze, onClose, onSave }) {
+function MemberFormInner({ initialMember, prefill, pauseInfo, memberLimitInfo, onToggleFreeze, onClose, onSave }) {
   const isEdit = Boolean(initialMember?.id)
   const isPaused = Boolean(pauseInfo?.frozenAt || initialMember?.paused_at)
+  const atLimit = !isEdit && Boolean(memberLimitInfo?.atLimit)
   const [form, setForm] = useState(() => getInitialForm(initialMember, prefill))
   const [freezeReason, setFreezeReason] = useState('')
   const [freezing, setFreezing] = useState(false)
@@ -58,6 +59,10 @@ function MemberFormInner({ initialMember, prefill, pauseInfo, onToggleFreeze, on
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    if (atLimit) {
+      setError(`Plan limit reached (${memberLimitInfo.count}/${memberLimitInfo.limit} on ${String(memberLimitInfo.tier || 'free').toUpperCase()} plan). Upgrade to add more members.`)
+      return
+    }
     if (form.full_name.trim().length < 2) {
       setError('Please enter member’s full name.')
       return
@@ -84,6 +89,21 @@ function MemberFormInner({ initialMember, prefill, pauseInfo, onToggleFreeze, on
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {atLimit && (
+        <div role="alert" className="p-3.5 rounded-xl bg-[#FF5500]/14 border border-[#FF5500]/45 text-orange-100 text-xs leading-relaxed space-y-1.5">
+          <p className="font-bold text-[#FF7A33] uppercase font-mono">
+            Member Limit Reached ({memberLimitInfo.count}/{memberLimitInfo.limit} • {String(memberLimitInfo.tier || 'free').toUpperCase()} Plan)
+          </p>
+          <p>
+            This quota is enforced server-side in PostgreSQL. Delete an inactive member or contact{' '}
+            <a href="mailto:rameshwarkharade001@gmail.com?subject=FITPRO%20Plan%20Upgrade" className="underline text-white font-semibold">
+              RK Tech Solutions
+            </a>{' '}
+            to upgrade your subscription.
+          </p>
+        </div>
+      )}
+
       {error && (
         <div role="alert" className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-red-200 text-xs">
           {error}
@@ -255,17 +275,17 @@ function MemberFormInner({ initialMember, prefill, pauseInfo, onToggleFreeze, on
         </button>
         <button
           type="submit"
-          disabled={saving}
-          className="py-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-60 text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
+          disabled={saving || atLimit}
+          className="py-2.5 rounded-xl bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-50 disabled:cursor-not-allowed text-[#0A0A0C] font-athletic text-base font-black tracking-wider transition shadow-lg shadow-[#FF5500]/20"
         >
-          {saving ? 'SAVING…' : isEdit ? 'SAVE PASS' : 'ADMIT MEMBER'}
+          {saving ? 'SAVING…' : atLimit ? 'LIMIT REACHED' : isEdit ? 'SAVE PASS' : 'ADMIT MEMBER'}
         </button>
       </div>
     </form>
   )
 }
 
-export default function MemberFormModal({ open, initialMember, prefill, pauseInfo, onToggleFreeze, onClose, onSave }) {
+export default function MemberFormModal({ open, initialMember, prefill, pauseInfo, memberLimitInfo = null, onToggleFreeze, onClose, onSave }) {
   const isEdit = Boolean(initialMember?.id)
   const formKey = initialMember?.id || prefill?.phone || (open ? 'new-open' : 'closed')
   return (
@@ -282,6 +302,7 @@ export default function MemberFormModal({ open, initialMember, prefill, pauseInf
           initialMember={initialMember}
           prefill={prefill}
           pauseInfo={pauseInfo}
+          memberLimitInfo={memberLimitInfo}
           onToggleFreeze={onToggleFreeze}
           onClose={onClose}
           onSave={onSave}

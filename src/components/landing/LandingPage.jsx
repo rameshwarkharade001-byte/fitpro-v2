@@ -59,7 +59,15 @@ const SPECS = [
   { label: 'Data Isolation', value: 'STRICT RLS', sub: '6 Protected Tables', tone: 'text-white' },
 ]
 
-export default function LandingPage({ onOpenAuth }) {
+export default function LandingPage({ onOpenAuth, onNavigate, onOpenDemo }) {
+  function go(e, path) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    if (onNavigate) {
+      e.preventDefault()
+      onNavigate(path)
+    }
+  }
+
   return (
     <div id="top" className="min-h-dvh bg-[#0A0A0C] text-white selection:bg-[#FF5500]/30 relative overflow-x-clip">
       {/* Subtle athletic top spotlight */}
@@ -70,7 +78,7 @@ export default function LandingPage({ onOpenAuth }) {
         <span className="text-[#A3E635] font-bold">● LIVE CLOUD</span> — Digital Gym IDs • QR Gate Scanner • Auto-Extend Billing • WhatsApp Receipts
       </div>
 
-      <Navbar onOpenAuth={onOpenAuth} />
+      <Navbar onOpenAuth={onOpenAuth} onOpenDemo={onOpenDemo} />
 
       {/* Hero Section */}
       <section className="max-w-6xl mx-auto px-4 pt-12 sm:pt-18 pb-10 text-center space-y-6 animate-fade-up">
@@ -102,7 +110,19 @@ export default function LandingPage({ onOpenAuth }) {
           >
             Owner Sign In
           </button>
+          {onOpenDemo && (
+            <button
+              type="button"
+              onClick={onOpenDemo}
+              className="bg-[#A3E635]/12 hover:bg-[#A3E635]/20 border border-[#A3E635]/35 text-[#A3E635] font-athletic text-lg font-bold tracking-wider px-6 py-3.5 rounded-2xl flex items-center justify-center transition"
+            >
+              Try Safe Demo
+            </button>
+          )}
         </div>
+        <p className="text-[11px] font-mono text-zinc-500">
+          5-member Free Tier on approval • Safe Demo uses in-memory sample data (no live DB writes)
+        </p>
 
         {/* 3-Step Gym Floor Flow */}
         <div className="grid sm:grid-cols-3 gap-3.5 pt-8 text-left">
@@ -206,12 +226,22 @@ export default function LandingPage({ onOpenAuth }) {
       </section>
 
       <footer className="border-t border-white/8 py-6 px-4 text-center text-[11px] font-mono text-zinc-500">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-[#A3E635]" />
-            FITPRO • 100% REAL SUPABASE RLS WORKSPACE
+            <ShieldCheck size={14} className="text-[#A3E635] shrink-0" />
+            © 2027 Rameshwar Kharade • RK Tech Solutions. All rights reserved.
           </span>
-          <span>BUILT FOR INDIAN FITNESS STUDIOS</span>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="/privacy" onClick={(e) => go(e, '/privacy')} className="hover:text-white transition">
+              Privacy Policy
+            </a>
+            <a href="/terms" onClick={(e) => go(e, '/terms')} className="hover:text-white transition">
+              Terms &amp; Disclaimer
+            </a>
+            <a href="/demo" onClick={(e) => go(e, '/demo')} className="text-[#A3E635] hover:text-[#b8f04f] transition">
+              Demo Preview
+            </a>
+          </div>
         </div>
       </footer>
     </div>

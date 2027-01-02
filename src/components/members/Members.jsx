@@ -62,6 +62,7 @@ export default function Members({
   onSendReminder,
   onOpenProfile,
   onOpenWorkoutBuilder,
+  memberLimitInfo = null,
   showToast,
 }) {
   const [search, setSearch] = useState('')
@@ -165,8 +166,19 @@ export default function Members({
           <h2 className="font-athletic text-3xl sm:text-4xl font-black text-white leading-none tracking-[0.04em]">
             Member ID Passes
           </h2>
-          <p className="text-xs font-mono text-zinc-400 mt-1">
-            {members.length} REGISTERED • <span className="text-[#A3E635]">{Object.keys(attendanceByMember).length} ON FLOOR TODAY</span>
+          <p className="text-xs font-mono text-zinc-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{members.length} REGISTERED</span>
+            <span>•</span>
+            <span className="text-[#A3E635]">{Object.keys(attendanceByMember).length} ON FLOOR TODAY</span>
+            {memberLimitInfo && (
+              <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${
+                memberLimitInfo.atLimit
+                  ? 'bg-red-500/15 border-red-500/40 text-red-300'
+                  : 'bg-[#FF5500]/12 border-[#FF5500]/30 text-[#FF7A33]'
+              }`}>
+                {memberLimitInfo.count}/{memberLimitInfo.limit} {memberLimitInfo.tier} slots
+              </span>
+            )}
           </p>
         </div>
 
