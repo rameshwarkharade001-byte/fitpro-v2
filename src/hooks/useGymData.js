@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '../supabaseClient'
+import { FEATURE_FLAGS } from '../lib/features'
 import {
   addDaysISO,
   addMonthsISO,
@@ -130,7 +131,8 @@ export function useGymData({ showToast }) {
       if (data) {
         setGym(data)
         const status = data.approval_status || 'approved'
-        if (status !== 'pending') {
+        const shouldGate = FEATURE_FLAGS.enforceApprovalGate && status !== 'approved'
+        if (!shouldGate) {
           await loadAllData(data.id)
         } else {
           setMembers([])
@@ -246,7 +248,7 @@ export function useGymData({ showToast }) {
     }
     setGym(data)
     const status = data.approval_status || 'approved'
-    if (status === 'pending') {
+    if (FEATURE_FLAGS.enforceApprovalGate && status === 'pending') {
       showToast(`${data.gym_name} submitted! Awaiting admin approval.`, 'info', 5500)
     } else {
       showToast(`${data.gym_name} is live!`, 'success')
@@ -667,8 +669,12 @@ export function useGymData({ showToast }) {
 
   const approvalStatus = gym ? (gym.approval_status || 'approved') : null
   const planTier = gym?.plan_tier || 'free'
-  const memberLimit = Number.isFinite(Number(gym?.member_limit)) ? Number(gym.member_limit) : 5
-  const isApproved = approvalStatus === 'approved'
+  const memberLimit = Number.isFinite(Number(gym?.member_limit))
+    ? Number(gym.member_limit)
+    : FEATURE_FLAGS.enforceMemberLimit
+    ? FEATURE_FLAGS.freeTierMemberLimit
+    : FEATURE_FLAGS.openTestingMemberLimit
+  const isApproved = !FEATURE_FLAGS.enforceApprovalGate || approvalStatus === 'approved'
   const refreshGym = useCallback(() => {
     if (session?.user?.id) return fetchGym(session.user.id)
     return null

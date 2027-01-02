@@ -120,7 +120,7 @@ VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
 
 ### 3. Run the Supabase Database Migrations
 1. Open **Supabase Dashboard → SQL Editor**.
-2. Run [`supabase/migrations/20270101_fitpro_production.sql`](supabase/migrations/20270101_fitpro_production.sql) (if setting up fresh) and then run [`supabase/migrations/20270102_fitpro_security_and_commercial.sql`](supabase/migrations/20270102_fitpro_security_and_commercial.sql) to harden RLS policies, revoke `anon` table privileges, enable onboarding approval (`pending` → `approved` → `suspended`), and enforce server-side member quotas (default: `5` members on the `free` tier).
+2. Run [`supabase/migrations/20270101_fitpro_production.sql`](supabase/migrations/20270101_fitpro_production.sql) (if setting up fresh) and then run [`supabase/migrations/20270102_fitpro_security_and_commercial.sql`](supabase/migrations/20270102_fitpro_security_and_commercial.sql) to harden RLS policies, revoke `anon` table privileges, and install the dormant approval/quota schema (defaulting to **open testing**: auto-approved and no 5-member cap until you toggle the Super Admin flags on).
 3. Under **Supabase → Authentication → URL Configuration → Redirect URLs**, add:
    - `http://localhost:5173/reset-password`
    - `https://<your-deployed-domain>/reset-password`

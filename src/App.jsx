@@ -3,6 +3,7 @@ import { useToast } from './hooks/useToast'
 import { useGymData } from './hooks/useGymData'
 import { useDemoGymState } from './hooks/useDemoGymState'
 import { decodeSharePassHash, formatDate, formatINR, getMemberStatus, openWhatsApp } from './lib/formatters'
+import { FEATURE_FLAGS } from './lib/features'
 
 import BootSplash from './components/ui/BootSplash'
 import ToastContainer from './components/ui/ToastContainer'
@@ -57,7 +58,10 @@ function WorkspaceShell({ gymState, showToast, toasts, dismissToast, isDemo = fa
   const [confirmLoading, setConfirmLoading] = useState(false)
 
   const memberLimitInfo = useMemo(() => {
-    const limit = Number.isFinite(Number(gymState.memberLimit)) ? Number(gymState.memberLimit) : 5
+    if (!FEATURE_FLAGS.enforceMemberLimit) return null
+    const limit = Number.isFinite(Number(gymState.memberLimit))
+      ? Number(gymState.memberLimit)
+      : FEATURE_FLAGS.freeTierMemberLimit
     const tier = gymState.planTier || 'free'
     const count = gymState.members.length
     return {
@@ -186,7 +190,7 @@ function WorkspaceShell({ gymState, showToast, toasts, dismissToast, isDemo = fa
         <div className="bg-[#A3E635]/12 border-b border-[#A3E635]/30 px-3 py-2 text-[11px] font-mono text-[#E5F9B8]">
           <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <span>
-              <strong className="text-[#A3E635]">● SAFE DEMO PREVIEW</strong> — Sample in-memory data ({memberLimitInfo.count}/{memberLimitInfo.limit} Free slots used). Zero live DB writes.
+              <strong className="text-[#A3E635]">● SAFE DEMO PREVIEW</strong> — Sample in-memory data{memberLimitInfo ? ` (${memberLimitInfo.count}/${memberLimitInfo.limit} Free slots used)` : ' (open testing mode)'}. Zero live DB writes.
             </span>
             <div className="flex items-center gap-2">
               {onCreateRealAccount && (
@@ -528,8 +532,8 @@ export default function App() {
     )
   }
 
-  // Enforce workspace onboarding approval gate before mounting live dashboard
-  if (!gymState.isApproved) {
+  // Enforce workspace onboarding approval gate only when FEATURE_FLAGS.enforceApprovalGate is enabled
+  if (FEATURE_FLAGS.enforceApprovalGate && !gymState.isApproved) {
     return (
       <>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />

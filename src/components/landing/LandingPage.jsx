@@ -121,7 +121,7 @@ export default function LandingPage({ onOpenAuth, onNavigate, onOpenDemo }) {
           )}
         </div>
         <p className="text-[11px] font-mono text-zinc-500">
-          5-member Free Tier on approval • Safe Demo uses in-memory sample data (no live DB writes)
+          Free open access during testing • Safe Demo uses in-memory sample data (no live DB writes)
         </p>
 
         {/* 3-Step Gym Floor Flow */}

@@ -24,12 +24,13 @@ No portion of this software or repository may be copied, forked for resale, modi
 
 ---
 
-## 3. Onboarding Approval & Commercial Plans
+## 3. Open Testing, Onboarding Approval & Commercial Plans
 
-1. **Approval Gate:** Newly registered gym workspaces start in `pending` status until reviewed and approved (`approved`) by RK Tech Solutions. Pending workspaces may view their status and explore the isolated `/demo` preview, but cannot mutate live member, attendance, payment, expense, or enquiry records until approved.
-2. **Free Tier & Member Limits:** Approved workspaces default to the `free` plan tier, which includes a server-enforced cap of **5 members** (configurable per workspace via database administration). Adding additional members beyond the configured limit requires upgrading to a paid subscription plan (`pro` or `enterprise`).
-3. **Anti-Tampering:** Plan tier, approval status, member limits, and subscription expiration dates are enforced server-side in PostgreSQL. Attempting to bypass approval gates, member quotas, or tenant boundaries is strictly prohibited and may result in immediate workspace suspension.
-4. **Demo Mode (`/demo`):** The Demo Preview uses fictional in-memory data solely for evaluation and portfolio demonstration. No demo records persist to production databases.
+1. **Open Testing Access:** During the open testing period, RK Tech Solutions may allow new gym workspaces immediate access without manual approval or a member cap. Free/open access to use the live application does **not** grant any open-source license or rights to the underlying code.
+2. **Approval Gate (When Enabled):** When commercial onboarding is enabled, newly registered gym workspaces start in `pending` status until reviewed and approved (`approved`) by RK Tech Solutions.
+3. **Free Tier & Member Limits (When Enabled):** When plan quotas are enabled, workspaces default to the `free` plan tier with a server-enforced cap of **5 members** (configurable per workspace via database administration). Adding members beyond the configured limit requires upgrading to a paid subscription plan (`pro` or `enterprise`).
+4. **Anti-Tampering:** Plan tier, approval status, member limits, and subscription expiration dates are enforced server-side in PostgreSQL. Attempting to bypass tenant isolation or commercial controls is strictly prohibited and may result in immediate workspace suspension.
+5. **Demo Mode (`/demo`):** The Demo Preview uses fictional in-memory data solely for evaluation and portfolio demonstration. No demo records persist to production databases.
 
 ---
 

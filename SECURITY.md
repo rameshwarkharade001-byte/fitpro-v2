@@ -17,11 +17,9 @@ FITPRO is a multi-tenant React 19 + Vite 8 application backed by Supabase (Postg
    - All table privileges are explicitly revoked from the `anon` role (`REVOKE ALL ... FROM anon`).
    - Tenant ownership is strictly scoped to `(SELECT auth.uid())` via `public.gyms.owner_id`.
    - Cross-tenant foreign-key references on `attendance` and `payments` are blocked by **qualified** `EXISTS` checks (`m.gym_id = attendance.gym_id` / `m.gym_id = payments.gym_id`) and re-verified inside the `auto_extend_membership()` trigger.
-2. **Server-Side Approval Gate & Quota Enforcement:**
-   - New gyms default to `approval_status = 'pending'`, `plan_tier = 'free'`, and `member_limit = 5`.
-   - A `SECURITY INVOKER` `BEFORE INSERT OR UPDATE` trigger (`protect_gym_commercial_fields()`) prevents authenticated clients from modifying `owner_id`, `approval_status`, `plan_tier`, `member_limit`, `approved_at`, or `subscription_ends_at`.
-   - Mutations (`INSERT`, `UPDATE`, `DELETE`) on operational tables require `approval_status = 'approved'` in RLS policies.
-   - Member quotas are enforced atomically in PostgreSQL via `enforce_gym_member_limit()` using row-level `FOR UPDATE` locking on the parent gym row.
+2. **Dormant Approval Gate & Quota Infrastructure (Open Testing Mode):**
+   - Frontend gates (`src/lib/features.js`) and migration `20270102` default to **open testing** (`enforceApprovalGate = false`, `enforceMemberLimit = false`, `approval_status = 'approved'`, `member_limit = 100000`) so sign-ups can test immediately without waiting for manual approval.
+   - `protect_gym_commercial_fields()` (`SECURITY INVOKER`) still blocks clients from modifying `owner_id`, `approval_status`, `plan_tier`, `member_limit`, `approved_at`, or `subscription_ends_at`, and `enforce_gym_member_limit()` stays installed so commercial limits and manual Super Admin approval can be switched on cleanly later.
 3. **Secret Hygiene:**
    - Frontend bundles only use `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (public/publishable client key).
    - `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, and `WHATSAPP_API_TOKEN` exist **exclusively** as server-side environment secrets in the Deno Edge Function (`supabase/functions/expiry-reminders/index.ts`), never in client bundles, `VITE_*`, or `NEXT_PUBLIC_*` variables.

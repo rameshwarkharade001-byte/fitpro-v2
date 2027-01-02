@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { createDemoSeed } from '../lib/demoData'
+import { FEATURE_FLAGS } from '../lib/features'
 import { addDaysISO, addMonthsISO, daysUntil, getTodayISO, sanitizePhone, sanitizeText } from '../lib/formatters'
 
 const ALLOWED_BATCHES = ['morning', 'evening', 'both']
@@ -41,8 +42,8 @@ export function useDemoGymState({ showToast, onExit }) {
   }, [showToast])
 
   const addMember = useCallback(async (payload) => {
-    const limit = Number(gym.member_limit || 5)
-    if (members.length >= limit) {
+    const limit = Number(gym.member_limit || FEATURE_FLAGS.openTestingMemberLimit)
+    if (FEATURE_FLAGS.enforceMemberLimit && members.length >= limit) {
       const msg = `Demo limit reached (${members.length}/${limit} on FREE plan). In production, PostgreSQL enforces this cap server-side.`
       showToast(msg, 'error', 5500)
       return { error: msg }
@@ -73,7 +74,12 @@ export function useDemoGymState({ showToast, onExit }) {
       paused_days_left: null,
     }
     setMembers((prev) => [row, ...prev])
-    showToast(`${row.full_name} added in Demo Mode (${members.length + 1}/${limit} Free slots).`, 'success')
+    showToast(
+      FEATURE_FLAGS.enforceMemberLimit
+        ? `${row.full_name} added in Demo Mode (${members.length + 1}/${limit} Free slots).`
+        : `${row.full_name} added in Demo Mode!`,
+      'success'
+    )
     return { data: row }
   }, [gym.id, gym.member_limit, members.length, showToast])
 

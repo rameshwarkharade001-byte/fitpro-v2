@@ -17,8 +17,11 @@
 BEGIN;
 
 -- 1. ADD APPROVAL GATE & COMMERCIAL PLAN COLUMNS TO public.gyms
---    Grandfathers pre-existing live gyms as 'approved' so current owners are
---    never locked out, then switches the DEFAULT to 'pending' for new signups.
+--    OPEN TESTING MODE (default): new signups are auto-approved with an open
+--    member limit (100000) so testers can use the full app immediately.
+--    Strict multi-tenant RLS isolation remains fully enforced.
+--    See the bottom of this file for the 1-step SQL snippet to enable manual
+--    Super Admin approval ('pending') and the 5-member Free Tier later.
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -27,10 +30,14 @@ BEGIN
   ) THEN
     ALTER TABLE public.gyms
       ADD COLUMN approval_status text NOT NULL DEFAULT 'approved';
-    UPDATE public.gyms SET approval_status = 'approved';
+  ELSE
     ALTER TABLE public.gyms
-      ALTER COLUMN approval_status SET DEFAULT 'pending';
+      ALTER COLUMN approval_status SET DEFAULT 'approved';
   END IF;
+
+  UPDATE public.gyms
+    SET approval_status = 'approved'
+    WHERE approval_status = 'pending';
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -45,8 +52,15 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'gyms' AND column_name = 'member_limit'
   ) THEN
     ALTER TABLE public.gyms
-      ADD COLUMN member_limit integer NOT NULL DEFAULT 5;
+      ADD COLUMN member_limit integer NOT NULL DEFAULT 100000;
+  ELSE
+    ALTER TABLE public.gyms
+      ALTER COLUMN member_limit SET DEFAULT 100000;
   END IF;
+
+  UPDATE public.gyms
+    SET member_limit = 100000
+    WHERE plan_tier = 'free' AND member_limit = 5;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -54,10 +68,11 @@ BEGIN
   ) THEN
     ALTER TABLE public.gyms
       ADD COLUMN approved_at timestamptz;
-    UPDATE public.gyms
-      SET approved_at = now()
-      WHERE approval_status = 'approved' AND approved_at IS NULL;
   END IF;
+
+  UPDATE public.gyms
+    SET approved_at = now()
+    WHERE approval_status = 'approved' AND approved_at IS NULL;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
@@ -94,7 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_enquiries_gym_id ON public.enquiries (gym_id);
 
 -- 4. PROTECT COMMERCIAL & APPROVAL FIELDS FROM CLIENT-SIDE TAMPERING
 --    SECURITY INVOKER ensures current_user reflects the actual caller:
---      - PostgREST JWT user -> 'authenticated' (blocked from self-approving/upgrading)
+--      - PostgREST JWT user -> 'authenticated' (blocked from escalating plan/ownership)
 --      - Service Role / SQL Editor -> 'service_role' / 'postgres' / 'supabase_admin' (allowed)
 CREATE OR REPLACE FUNCTION public.protect_gym_commercial_fields()
 RETURNS trigger
@@ -113,10 +128,11 @@ BEGIN
   IF NOT is_privileged THEN
     IF TG_OP = 'INSERT' THEN
       NEW.owner_id := auth.uid();
-      NEW.approval_status := 'pending';
+      -- OPEN TESTING DEFAULTS (change to 'pending' and 5 when enabling Super Admin mode)
+      NEW.approval_status := 'approved';
       NEW.plan_tier := 'free';
-      NEW.member_limit := 5;
-      NEW.approved_at := NULL;
+      NEW.member_limit := 100000;
+      NEW.approved_at := now();
       NEW.subscription_ends_at := NULL;
     ELSIF TG_OP = 'UPDATE' THEN
       IF NEW.owner_id IS DISTINCT FROM OLD.owner_id THEN
@@ -600,4 +616,13 @@ COMMIT;
 --    UPDATE public.gyms
 --    SET approval_status = 'suspended'
 --    WHERE id = '<GYM_UUID>';
+--
+-- 5) Re-enable Super Admin Approval ('pending') & 5-Member Free Tier later:
+--    a) Set in Vercel env vars:
+--       VITE_ENFORCE_APPROVAL_GATE=true
+--       VITE_ENFORCE_MEMBER_LIMIT=true
+--    b) Update defaults in Postgres (and change INSERT defaults inside
+--       public.protect_gym_commercial_fields() back to 'pending' and 5):
+--       ALTER TABLE public.gyms ALTER COLUMN approval_status SET DEFAULT 'pending';
+--       ALTER TABLE public.gyms ALTER COLUMN member_limit SET DEFAULT 5;
 -- =============================================================================

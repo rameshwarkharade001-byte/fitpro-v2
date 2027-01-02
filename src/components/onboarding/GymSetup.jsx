@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Dumbbell, AlertTriangle, LogOut, ArrowRight } from 'lucide-react'
+import { FEATURE_FLAGS } from '../../lib/features'
 
 export default function GymSetup({ onCreateGym, onSignOut, userEmail }) {
   const [gymName, setGymName] = useState('')
@@ -86,14 +87,20 @@ export default function GymSetup({ onCreateGym, onSignOut, userEmail }) {
             disabled={submitting}
             className="w-full bg-[#FF5500] hover:bg-[#FF6B1F] disabled:opacity-60 text-[#0A0A0C] font-athletic text-lg font-black tracking-wider py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-xl shadow-[#FF5500]/20 transition"
           >
-            {submitting ? 'SUBMITTING WORKSPACE…' : 'SUBMIT FOR APPROVAL'}
+            {submitting
+              ? 'CREATING WORKSPACE…'
+              : FEATURE_FLAGS.enforceApprovalGate
+              ? 'SUBMIT FOR APPROVAL'
+              : 'LAUNCH GYM FLOOR'}
             {!submitting && <ArrowRight size={18} />}
           </button>
         </form>
 
         <div className="pt-2 border-t border-white/8 space-y-1.5 text-center">
           <p className="text-[11px] text-zinc-400">
-            New workspaces start in review mode with a 5-member Free Tier once approved.
+            {FEATURE_FLAGS.enforceApprovalGate
+              ? 'New workspaces start in review mode with a 5-member Free Tier once approved.'
+              : 'Free open access during testing — start managing your gym immediately.'}
           </p>
           <p className="text-[11px] font-mono text-zinc-500">
             <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-white underline underline-offset-2">

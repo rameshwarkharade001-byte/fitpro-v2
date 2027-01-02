@@ -70,11 +70,11 @@ const TERMS_SECTIONS = [
     ],
   },
   {
-    title: '3. Onboarding Approval & Free-Tier Limits',
+    title: '3. Open Testing, Approval & Plan Limits',
     body: [
-      'Newly registered gym workspaces start in pending status until reviewed and approved by RK Tech Solutions. While pending, you may check your status or explore the isolated /demo preview.',
-      'Approved workspaces start on the Free Tier with a server-enforced limit of 5 members (configurable per workspace). Expanding beyond the limit requires upgrading to a paid Pro or Enterprise subscription.',
-      'Approval status, plan tier, member limits, and subscription expiration dates are enforced directly in PostgreSQL. Attempting to bypass these controls or access another gym’s records is strictly prohibited and may result in suspension.',
+      'During the open testing period, new gym workspaces may be granted immediate free access without manual approval or member caps. Proprietary code ownership ("All Rights Reserved") remains fully unchanged.',
+      'When commercial onboarding is active, newly registered workspaces start in pending status until approved by RK Tech Solutions, and Free Tier workspaces are capped at 5 members (configurable per workspace). Expanding beyond the limit requires upgrading to a paid Pro or Enterprise subscription.',
+      'Approval status, plan tier, member limits, and subscription expiration dates are enforced server-side in PostgreSQL whenever enabled. Attempting to bypass access controls or access another gym’s records is strictly prohibited and may result in suspension.',
     ],
   },
   {

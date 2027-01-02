@@ -11,12 +11,12 @@ export function createDemoSeed() {
     upi_id: 'demo.ironhouse@okaxis',
     approval_status: 'approved',
     plan_tier: 'free',
-    member_limit: 5,
+    member_limit: 100000,
     approved_at: addDaysISO(today, -30),
     subscription_ends_at: null,
   }
 
-  // 4 realistic members so reviewers can test adding a 5th member and hitting the 5/5 Free Tier cap
+  // 4 realistic members covering ACTIVE, EXPIRING, FEE DUE, and EXPIRED statuses
   const members = [
     {
       id: 'demo-m-101',

@@ -10,6 +10,7 @@ import {
   Dumbbell,
 } from 'lucide-react'
 import { WHATSAPP_TEMPLATES } from '../../lib/constants'
+import { FEATURE_FLAGS } from '../../lib/features'
 import {
   exportToCSV,
   formatDate,
@@ -398,50 +399,58 @@ export default function GymTools({
                 Workspace Plan &amp; Capacity
               </h3>
               <p className="text-[11px] font-mono text-zinc-400">
-                Server-enforced in PostgreSQL • Status:{' '}
-                <span className="text-[#A3E635] font-bold uppercase">{gym.approval_status || 'approved'}</span>
+                {FEATURE_FLAGS.enforceMemberLimit ? 'Server-enforced in PostgreSQL' : 'Open testing access'} • Status:{' '}
+                <span className="text-[#A3E635] font-bold uppercase">
+                  {FEATURE_FLAGS.enforceApprovalGate ? (gym.approval_status || 'approved') : 'open'}
+                </span>
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-[#FF5500]/15 border border-[#FF5500]/40 text-[#FF7A33] font-mono text-xs font-bold uppercase">
-              {gym.plan_tier || 'free'} tier
+            <span className="px-2.5 py-1 rounded-lg bg-[#A3E635]/12 border border-[#A3E635]/35 text-[#A3E635] font-mono text-xs font-bold uppercase">
+              {FEATURE_FLAGS.enforceMemberLimit ? `${gym.plan_tier || 'free'} tier` : 'open testing'}
             </span>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-zinc-400">MEMBER SLOTS USED</span>
-              <span className="text-white font-bold tabular-nums">
-                {members.length} / {Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : 5}
-              </span>
+          {FEATURE_FLAGS.enforceMemberLimit ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-zinc-400">MEMBER SLOTS USED</span>
+                <span className="text-white font-bold tabular-nums">
+                  {members.length} / {Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : FEATURE_FLAGS.freeTierMemberLimit}
+                </span>
+              </div>
+              <div className="h-2 w-full bg-[#1C1C22] rounded-full overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    members.length >= (Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : FEATURE_FLAGS.freeTierMemberLimit)
+                      ? 'bg-red-500'
+                      : 'bg-gradient-to-r from-[#FF5500] to-[#A3E635]'
+                  }`}
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((members.length / Math.max(1, Number(gym.member_limit) || FEATURE_FLAGS.freeTierMemberLimit)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
-            <div className="h-2 w-full bg-[#1C1C22] rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  members.length >= (Number.isFinite(Number(gym.member_limit)) ? Number(gym.member_limit) : 5)
-                    ? 'bg-red-500'
-                    : 'bg-gradient-to-r from-[#FF5500] to-[#A3E635]'
-                }`}
-                style={{
-                  width: `${Math.min(
-                    100,
-                    Math.round((members.length / Math.max(1, Number(gym.member_limit) || 5)) * 100)
-                  )}%`,
-                }}
-              />
-            </div>
-          </div>
+          ) : (
+            <p className="text-xs text-zinc-300 leading-relaxed">
+              Currently tracking <strong className="text-white tabular-nums">{members.length}</strong> member{members.length === 1 ? '' : 's'} with no member cap enforced during open testing. Multi-tenant RLS isolation remains active.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono text-zinc-500">
             <span>
               {gym.subscription_ends_at
                 ? `Subscription valid till ${formatDate(gym.subscription_ends_at)}`
-                : 'Contact RK Tech Solutions to upgrade beyond 5 members.'}
+                : 'Free/open access during testing • Proprietary software (All Rights Reserved).'}
             </span>
             <a
-              href={`mailto:rameshwarkharade001@gmail.com?subject=${encodeURIComponent(`FITPRO Plan Upgrade: ${gym.gym_name || ''}`)}`}
+              href={`mailto:rameshwarkharade001@gmail.com?subject=${encodeURIComponent(`FITPRO Inquiry: ${gym.gym_name || ''}`)}`}
               className="text-[#A3E635] hover:underline font-bold"
             >
-              Request Upgrade →
+              Contact RK Tech Solutions →
             </a>
           </div>
         </section>
